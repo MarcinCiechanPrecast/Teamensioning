@@ -328,8 +328,8 @@ Write the new shell into the project rules and run the browser-level suites.
 
 #### Automated
 
-- [x] 2.1 `npm run lint`, `npm run check:ui`, `npm test`, `npx astro check` pass
-- [x] 2.2 `npm run build` succeeds
+- [x] 2.1 `npm run lint`, `npm run check:ui`, `npm test`, `npx astro check` pass — c7b0a43
+- [x] 2.2 `npm run build` succeeds — c7b0a43
 
 #### Manual
 
@@ -350,8 +350,8 @@ Write the new shell into the project rules and run the browser-level suites.
 
 #### Automated
 
-- [ ] 4.1 `npm run lint`, `npm run check:ui`, `npm test`, `npx astro check` pass
-- [ ] 4.2 `npm run build` succeeds
+- [x] 4.1 `npm run lint`, `npm run check:ui`, `npm test`, `npx astro check` pass
+- [x] 4.2 `npm run build` succeeds
 
 #### Manual
 

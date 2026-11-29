@@ -1,10 +1,12 @@
 ---
-import Layout from "@/layouts/Layout.astro";
+import AppLayout from "@/layouts/AppLayout.astro";
 import Bracket from "@/components/cup/Bracket.astro";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import ScoreInput from "@/components/ScoreInput.astro";
 import { buttonVariants } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
+import LeagueHeader from "@/components/leagues/LeagueHeader.astro";
+import LeagueNotFound from "@/components/leagues/LeagueNotFound.astro";
 import { createClient } from "@/lib/supabase";
 import {
   filterFixturesByPlayer,
@@ -63,154 +65,194 @@ const fieldClass = cn(
   "focus-visible:ring-ring outline-hidden focus-visible:ring-2",
 );
 const rowClass = "border-border bg-card text-card-foreground rounded-lg border px-4 py-2";
+const titleClass = "text-foreground text-lg leading-none font-semibold";
+
+// "<n> matches" and the points line render once, in the header.
+const meta = shared
+  ? isCup
+    ? [
+        `${shared.cupMatches?.length ?? 0} matches`,
+        `${(shared.cupMatches ?? []).filter((match) => match.score !== null).length} played`,
+      ]
+    : [
+        `${shared.fixtures.length} matches`,
+        `${playedFixtures.length} played`,
+        `W ${shared.league.points_win} / D ${shared.league.points_draw} / L ${shared.league.points_loss}`,
+      ]
+  : [];
 ---
 
-<Layout title={shared ? shared.league.name : "League not found"}>
-  <div class="bg-cosmic flex min-h-screen items-center justify-center p-4">
-    <Card className="w-full max-w-lg gap-0 p-8">
-      {shared && isCup && bracketView ? (
-        <>
-          <h1 class="text-foreground mb-2 text-3xl font-bold break-words">{shared.league.name}</h1>
-          <p class="text-muted-foreground">Cup</p>
-          {errorMessage && (
-            <Alert variant="destructive" className="mt-4">
-              <AlertDescription>{errorMessage}</AlertDescription>
-            </Alert>
-          )}
-          {alreadyEntered && (
-            <Alert variant="success" role="status" className="mt-4">
-              <AlertDescription>A score was already entered for that match. It is shown below.</AlertDescription>
-            </Alert>
-          )}
-          <div class="mt-6">
+{shared ? (
+  <AppLayout title={shared.league.name} history={false} width={isCup ? "5xl" : "3xl"}>
+    <div class="flex flex-col gap-6">
+      <LeagueHeader name={shared.league.name} format={shared.format} meta={meta} />
+      {errorMessage && (
+        <Alert variant="destructive">
+          <AlertDescription>{errorMessage}</AlertDescription>
+        </Alert>
+      )}
+      {alreadyEntered && (
+        <Alert variant="success" role="status">
+          <AlertDescription>A score was already entered for that match. It is shown below.</AlertDescription>
+        </Alert>
+      )}
+      {isCup && bracketView ? (
+        <Card className="gap-4">
+          <CardHeader>
+            <h2 class:list={titleClass}>Bracket</h2>
+            <CardDescription>Enter the score of a ready match. The winner moves on to the next round.</CardDescription>
+          </CardHeader>
+          <CardContent>
             <Bracket view={bracketView} mode="enter" action="/api/scores" token={token} />
-          </div>
-        </>
-      ) : shared ? (
-        <>
-          <h1 class="text-foreground mb-2 text-3xl font-bold break-words">{shared.league.name}</h1>
-          <p class="text-muted-foreground">
-            W {shared.league.points_win} / D {shared.league.points_draw} / L {shared.league.points_loss}
-          </p>
-          {playedFixtures.length === 0 ? (
-            <p class="mt-6 text-sm text-muted-foreground">No scores yet</p>
-          ) : (
-            <div class="mt-6 overflow-x-auto">
-              <table class="w-full text-sm">
-                <caption class="pb-2 text-left text-muted-foreground">Standings</caption>
-                <thead>
-                  <tr class="border-b border-border text-muted-foreground">
-                    <th scope="col" class="py-1 pr-2 text-left font-normal">
-                      Rank
-                    </th>
-                    <th scope="col" class="py-1 pr-2 text-left font-normal">
-                      Player
-                    </th>
-                    {["P", "W", "D", "L", "GF", "GA", "GD", "Pts"].map((heading) => (
-                      <th scope="col" class="px-1 py-1 text-right font-normal">
-                        {heading}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {standings.map((row) => (
-                    <tr class="border-b border-border">
-                      <td class="py-1 pr-2">{row.rank}</td>
-                      <th scope="row" class="py-1 pr-2 text-left font-normal">
-                        {row.player.name}
-                      </th>
-                      <td class="px-1 py-1 text-right">{row.played}</td>
-                      <td class="px-1 py-1 text-right">{row.won}</td>
-                      <td class="px-1 py-1 text-right">{row.drawn}</td>
-                      <td class="px-1 py-1 text-right">{row.lost}</td>
-                      <td class="px-1 py-1 text-right">{row.goalsFor}</td>
-                      <td class="px-1 py-1 text-right">{row.goalsAgainst}</td>
-                      <td class="px-1 py-1 text-right">
-                        {row.goalDifference > 0 ? `+${row.goalDifference}` : row.goalDifference}
-                      </td>
-                      <td class="px-1 py-1 text-right font-semibold">{row.points}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          <form method="get" class="mt-6 flex items-center gap-2">
-            <label for="player" class="text-muted-foreground text-sm">
-              Player
-            </label>
-            <select id="player" name="player" class:list={cn(fieldClass, "min-w-0 flex-1 px-3 py-2")}>
-              <option value="" class="bg-background text-foreground" selected={selectedPlayerId === null}>
-                All players
-              </option>
-              {shared.players.map((player) => (
-                <option
-                  value={player.id}
-                  class="bg-background text-foreground"
-                  selected={player.id === selectedPlayerId}
-                >
-                  {player.name}
-                </option>
-              ))}
-            </select>
-            <button type="submit" class:list={buttonVariants({ variant: "outline" })}>
-              Filter
-            </button>
-          </form>
-          {errorMessage && (
-            <Alert variant="destructive" className="mt-4">
-              <AlertDescription>{errorMessage}</AlertDescription>
-            </Alert>
-          )}
-          {alreadyEntered && (
-            <Alert variant="success" role="status" className="mt-4">
-              <AlertDescription>A score was already entered for that match. It is shown below.</AlertDescription>
-            </Alert>
-          )}
-          <p class="text-muted-foreground mt-4 text-sm">{visibleFixtures.length} to play</p>
-          <ol class="mt-2 space-y-2">
-            {visibleFixtures.map((fixture) => (
-              <li class:list={rowClass}>
-                <form method="POST" action="/api/scores" class="flex flex-wrap items-center gap-2">
-                  <input type="hidden" name="token" value={token} />
-                  <input type="hidden" name="matchId" value={fixture.id} />
-                  <span class="min-w-0 basis-full break-words sm:flex-1">
-                    {fixture.position}. {fixture.playerA.name} vs {fixture.playerB.name}
-                  </span>
-                  <span class="flex shrink-0 items-center gap-2">
-                    <ScoreInput name="scoreA" label={`Score of ${fixture.playerA.name}`} />
-                    <span aria-hidden="true" class="text-muted-foreground font-semibold">
-                      :
-                    </span>
-                    <ScoreInput name="scoreB" label={`Score of ${fixture.playerB.name}`} />
-                  </span>
-                  <button type="submit" class:list={buttonVariants({ variant: "outline", size: "lg" })}>
-                    Save
-                  </button>
-                </form>
-              </li>
-            ))}
-          </ol>
-          {playedFixtures.length > 0 && (
-            <>
-              <h2 class="text-muted-foreground mt-6 text-sm">Played ({playedFixtures.length})</h2>
-              <ol class="mt-2 space-y-2">
-                {playedFixtures.map((fixture) => (
-                  <li class:list={rowClass}>
-                    {fixture.playerA.name} {fixture.score?.a}–{fixture.score?.b} {fixture.playerB.name}
-                  </li>
-                ))}
-              </ol>
-            </>
-          )}
-        </>
+          </CardContent>
+        </Card>
       ) : (
         <>
-          <h1 class="text-foreground mb-2 text-2xl font-bold">League not found</h1>
-          <p class="text-muted-foreground">This link is not valid.</p>
+          <Card className="gap-4">
+            {playedFixtures.length === 0 ? (
+              <>
+                <CardHeader>
+                  <h2 class:list={titleClass}>Standings</h2>
+                </CardHeader>
+                <CardContent>
+                  <p class="text-muted-foreground text-sm">No scores yet</p>
+                </CardContent>
+              </>
+            ) : (
+              <CardContent className="overflow-x-auto">
+                <table class="w-full text-sm">
+                  <caption class:list={cn(titleClass, "pb-4 text-left")}>Standings</caption>
+                  <thead>
+                    <tr class="border-border text-muted-foreground border-b text-xs tracking-wide uppercase">
+                      <th scope="col" class="py-2 pr-2 text-left font-medium">
+                        Rank
+                      </th>
+                      <th scope="col" class="py-2 pr-2 text-left font-medium">
+                        Player
+                      </th>
+                      {["P", "W", "D", "L", "GF", "GA", "GD", "Pts"].map((heading) => (
+                        <th scope="col" class="px-1 py-2 text-right font-medium">
+                          {heading}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody class="tabular-nums">
+                    {standings.map((row) => (
+                      <tr
+                        class:list={cn(
+                          "border-border border-b last:border-b-0",
+                          row.rank === 1 ? "text-primary font-semibold" : "text-foreground",
+                        )}
+                      >
+                        <td class="py-2 pr-2">{row.rank}</td>
+                        <th scope="row" class="py-2 pr-2 text-left font-medium break-words">
+                          {row.player.name}
+                        </th>
+                        <td class="px-1 py-2 text-right">{row.played}</td>
+                        <td class="px-1 py-2 text-right">{row.won}</td>
+                        <td class="px-1 py-2 text-right">{row.drawn}</td>
+                        <td class="px-1 py-2 text-right">{row.lost}</td>
+                        <td class="px-1 py-2 text-right">{row.goalsFor}</td>
+                        <td class="px-1 py-2 text-right">{row.goalsAgainst}</td>
+                        <td class="px-1 py-2 text-right">
+                          {row.goalDifference > 0 ? `+${row.goalDifference}` : row.goalDifference}
+                        </td>
+                        <td class="px-1 py-2 text-right font-semibold">{row.points}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </CardContent>
+            )}
+          </Card>
+
+          <Card className="gap-4">
+            <CardHeader>
+              <h2 class:list={titleClass}>{visibleFixtures.length} to play</h2>
+              <CardDescription>
+                Enter both scores and save. Once saved, only the organizer can change a score.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              <form method="get" class="flex items-center gap-2">
+                <label for="player" class="text-muted-foreground text-sm">
+                  Player
+                </label>
+                <select id="player" name="player" class:list={cn(fieldClass, "min-w-0 flex-1 px-3 py-2")}>
+                  <option value="" class="bg-background text-foreground" selected={selectedPlayerId === null}>
+                    All players
+                  </option>
+                  {shared.players.map((player) => (
+                    <option
+                      value={player.id}
+                      class="bg-background text-foreground"
+                      selected={player.id === selectedPlayerId}
+                    >
+                      {player.name}
+                    </option>
+                  ))}
+                </select>
+                <button type="submit" class:list={buttonVariants({ variant: "outline" })}>
+                  Filter
+                </button>
+              </form>
+              {visibleFixtures.length > 0 ? (
+                <ol class="flex flex-col gap-2">
+                  {visibleFixtures.map((fixture) => (
+                    <li class:list={rowClass}>
+                      <form method="POST" action="/api/scores" class="flex flex-wrap items-center gap-2">
+                        <input type="hidden" name="token" value={token} />
+                        <input type="hidden" name="matchId" value={fixture.id} />
+                        <span class="min-w-0 basis-full break-words sm:flex-1">
+                          {fixture.position}. {fixture.playerA.name} vs {fixture.playerB.name}
+                        </span>
+                        <span class="flex shrink-0 items-center gap-2">
+                          <ScoreInput name="scoreA" label={`Score of ${fixture.playerA.name}`} />
+                          <span aria-hidden="true" class="text-muted-foreground font-semibold">
+                            :
+                          </span>
+                          <ScoreInput name="scoreB" label={`Score of ${fixture.playerB.name}`} />
+                        </span>
+                        <button type="submit" class:list={buttonVariants({ variant: "outline", size: "lg" })}>
+                          Save
+                        </button>
+                      </form>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p class="text-muted-foreground text-sm">Every match has a score.</p>
+              )}
+            </CardContent>
+          </Card>
+
+          {playedFixtures.length > 0 && (
+            <Card className="gap-4">
+              <CardHeader>
+                <h2 class:list={titleClass}>Played ({playedFixtures.length})</h2>
+              </CardHeader>
+              <CardContent>
+                <ol class="flex flex-col gap-2">
+                  {playedFixtures.map((fixture) => (
+                    <li class:list={cn(rowClass, "grid grid-cols-3 items-center gap-2 text-sm")}>
+                      <span class="min-w-0 text-right break-words">{fixture.playerA.name}</span>
+                      <span class="text-foreground text-center font-semibold tabular-nums">
+                        {fixture.score?.a}–{fixture.score?.b}
+                      </span>
+                      <span class="min-w-0 break-words">{fixture.playerB.name}</span>
+                    </li>
+                  ))}
+                </ol>
+              </CardContent>
+            </Card>
+          )}
         </>
       )}
-    </Card>
-  </div>
-</Layout>
+    </div>
+  </AppLayout>
+) : (
+  <AppLayout title="League not found" history={false} center>
+    <LeagueNotFound message="This link is not valid." />
+  </AppLayout>
+)}

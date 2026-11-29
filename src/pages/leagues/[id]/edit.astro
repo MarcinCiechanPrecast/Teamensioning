@@ -1,7 +1,11 @@
 ---
-import Layout from "@/layouts/Layout.astro";
+import AppLayout from "@/layouts/AppLayout.astro";
 import EditLeagueSettingsForm from "@/components/leagues/EditLeagueSettingsForm";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import LeagueNotFound from "@/components/leagues/LeagueNotFound.astro";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
+import { leagueCrumbs } from "@/lib/navigation";
+import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase";
 import type { TournamentDTO } from "@/types";
 
@@ -47,48 +51,42 @@ if (!loaded) {
   Astro.response.status = 404;
 }
 const error = Astro.url.searchParams.get("error");
+
+const focus = "focus-visible:ring-ring outline-hidden focus-visible:ring-2";
 ---
 
-<Layout title={loaded ? `Edit ${loaded.league.name}` : "League not found"}>
-  <div class="bg-cosmic flex min-h-screen items-center justify-center p-4">
-    <Card className="w-full max-w-lg">
-      {loaded ? (
-        <>
-          <CardHeader>
-            <CardTitle className="text-2xl">Edit settings</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            <EditLeagueSettingsForm
-              leagueId={loaded.league.id}
-              name={loaded.league.name}
-              pointsWin={loaded.league.points_win}
-              pointsDraw={loaded.league.points_draw}
-              pointsLoss={loaded.league.points_loss}
-              pointsLocked={loaded.pointsLocked}
-              isCup={loaded.isCup}
-              serverError={error}
-              client:load
-            />
-            <p class="text-muted-foreground text-center text-sm">
-              <a
-                href={`/leagues/${loaded.league.id}`}
-                class="text-primary focus-visible:ring-ring rounded-sm outline-hidden hover:underline focus-visible:ring-2"
-              >
-                Cancel
-              </a>
-            </p>
-          </CardContent>
-        </>
-      ) : (
-        <>
-          <CardHeader>
-            <CardTitle className="text-2xl">League not found</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p class="text-muted-foreground">This league does not exist or you do not have access to it.</p>
-          </CardContent>
-        </>
-      )}
+{loaded ? (
+  <AppLayout title={`Edit ${loaded.league.name}`} crumbs={leagueCrumbs(loaded.league, "edit")} width="lg">
+    <Card>
+      <CardHeader>
+        <h1 class="text-foreground text-2xl leading-none font-semibold">Edit settings</h1>
+        <CardDescription className="break-words">
+          {loaded.isCup ? "Cup" : "League"} · {loaded.league.name}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        <EditLeagueSettingsForm
+          leagueId={loaded.league.id}
+          name={loaded.league.name}
+          pointsWin={loaded.league.points_win}
+          pointsDraw={loaded.league.points_draw}
+          pointsLoss={loaded.league.points_loss}
+          pointsLocked={loaded.pointsLocked}
+          isCup={loaded.isCup}
+          serverError={error}
+          client:load
+        />
+        <a
+          href={`/leagues/${loaded.league.id}`}
+          class:list={cn(buttonVariants({ variant: "outline" }), "w-full", focus)}
+        >
+          Cancel
+        </a>
+      </CardContent>
     </Card>
-  </div>
-</Layout>
+  </AppLayout>
+) : (
+  <AppLayout title="League not found" crumbs={leagueCrumbs(null)} center>
+    <LeagueNotFound message="This league does not exist or you do not have access to it." backToLeagues />
+  </AppLayout>
+)}
