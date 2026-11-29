@@ -198,7 +198,7 @@ export default function CreateLeagueForm({ serverError, initial = null }: Props)
       />
 
       {format === "groups" && (
-        <div className="border-border bg-secondary/30 space-y-4 rounded-lg border p-4">
+        <div className="border-border bg-muted/50 space-y-4 rounded-lg border p-4">
           <RadioGroup
             legend="Groups"
             name="groupCount"
