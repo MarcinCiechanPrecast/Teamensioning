@@ -1,0 +1,60 @@
+---
+/**
+ * Two-column frame for the sign-in and sign-up pages: a brand panel on the left (from `lg` up;
+ * hidden on smaller screens so the form comes first) and the form card on the right.
+ * The brand panel reuses the `DimensionLine` motif from the landing page. Icons are lucide-react
+ * rendered statically (no island).
+ */
+import { Link2, ListOrdered, Trophy } from "lucide-react";
+import DimensionLine from "@/components/home/DimensionLine.astro";
+import { Card } from "@/components/ui/card";
+
+interface Props {
+  heading: string;
+  subheading: string;
+}
+
+const { heading, subheading } = Astro.props;
+
+const points = [
+  { icon: Trophy, title: "League or cup", body: "Pick a format and add players. Fixtures are drawn for you." },
+  { icon: Link2, title: "One shared link", body: "Players enter their own scores. No account needed." },
+  { icon: ListOrdered, title: "Standings, always right", body: "The table recalculates the moment a score lands." },
+];
+---
+
+<div class="grid w-full max-w-5xl items-center gap-8 lg:grid-cols-2 lg:gap-16">
+  <section aria-label="About Teamensioning" class="hidden flex-col gap-8 lg:flex">
+    <div class="flex flex-col gap-4">
+      <p class="text-muted-foreground font-mono text-xs tracking-widest uppercase">
+        Team <span class="text-primary">+</span> Dimensioning
+      </p>
+      <p class="text-foreground text-4xl leading-tight font-bold">Your office league, drawn to spec.</p>
+      <DimensionLine label="to spec" class="text-primary motion-safe:animate-draw" />
+    </div>
+    <ul class="flex flex-col gap-5">
+      {points.map((point) => (
+        <li class="flex items-start gap-4">
+          <span
+            aria-hidden="true"
+            class="bg-primary/10 text-primary border-primary/30 flex size-10 shrink-0 items-center justify-center rounded-lg border"
+          >
+            <point.icon className="size-5" />
+          </span>
+          <div class="flex flex-col gap-1">
+            <p class="text-foreground font-semibold">{point.title}</p>
+            <p class="text-muted-foreground text-sm leading-relaxed">{point.body}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <Card className="w-full max-w-sm gap-6 justify-self-center p-8 shadow-lg">
+    <div class="flex flex-col gap-2 text-center">
+      <h1 class="text-foreground text-2xl font-bold">{heading}</h1>
+      <p class="text-muted-foreground text-sm">{subheading}</p>
+    </div>
+    <slot />
+  </Card>
+</div>

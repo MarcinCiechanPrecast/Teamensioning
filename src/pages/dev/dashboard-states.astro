@@ -1,7 +1,7 @@
 ---
 import DashboardView from "@/components/dashboard/DashboardView.astro";
 import { Card } from "@/components/ui/card";
-import Layout from "@/layouts/Layout.astro";
+import AppLayout from "@/layouts/AppLayout.astro";
 
 // Dev-only visual gate: not listed in PROTECTED_ROUTES so it renders without a login.
 // Outside dev the route answers 404 with an empty body (no top-level `return`: it crashes typescript-eslint).
@@ -10,17 +10,31 @@ if (!isDev) Astro.response.status = 404;
 
 const email = "organizer@example.test";
 const tournaments = [
-  { id: "00000000-0000-4000-8000-000000000001", name: "Friday Five-a-side" },
-  { id: "00000000-0000-4000-8000-000000000002", name: "Office FIFA Cup" },
-  { id: "00000000-0000-4000-8000-000000000003", name: "Sunday Table Tennis" },
+  {
+    id: "00000000-0000-4000-8000-000000000001",
+    name: "Friday Five-a-side",
+    format: "league",
+    createdAt: "2026-11-21T09:30:00Z",
+  },
+  {
+    id: "00000000-0000-4000-8000-000000000002",
+    name: "Office FIFA Cup",
+    format: "cup",
+    createdAt: "2026-11-14T16:05:00Z",
+  },
+  {
+    id: "00000000-0000-4000-8000-000000000003",
+    name: "Sunday Table Tennis",
+    format: "league",
+  },
 ];
 
 const states = [
-  { key: "default", label: "Default", note: "Three leagues." },
-  { key: "hover", label: "Hover", note: "First league forced to its hover colours." },
-  { key: "focus", label: "Focus-visible", note: "First league forced to its focus ring." },
+  { key: "default", label: "Default", note: "Three tournaments: two leagues and a cup, one without a known date." },
+  { key: "hover", label: "Hover", note: "First league card forced to its hover lift and border." },
+  { key: "focus", label: "Focus-visible", note: "First league card forced to its focus ring." },
   { key: "error", label: "Error", note: 'errorCode="league-not-found".' },
-  { key: "empty", label: "Empty", note: "No leagues." },
+  { key: "empty", label: "Empty", note: "No leagues: the dashed empty-state card." },
 ];
 
 const notApplicable = [
@@ -33,28 +47,30 @@ const notApplicable = [
 ---
 
 {isDev && (
-  <Layout title="Dashboard states">
-    <div class="bg-cosmic min-h-screen p-4">
-      <h1 class="text-foreground mb-2 text-2xl font-bold">Dashboard states</h1>
-      <p class="text-muted-foreground mb-6 text-sm">
-        Dev-only kitchen sink. Every cell renders the real DashboardView.
-      </p>
-      <div class="grid gap-6 lg:grid-cols-2">
-        {states.map((state) => (
-          <section data-state={state.key} class="space-y-2">
+  <AppLayout title="Dashboard states" width="5xl" history={false}>
+    <div class="flex flex-col gap-10">
+      <div class="flex flex-col gap-2">
+        <h1 class="text-foreground text-2xl font-bold">Dashboard states</h1>
+        <p class="text-muted-foreground text-sm">Dev-only kitchen sink. Every cell renders the real DashboardView.</p>
+      </div>
+      {states.map((state) => (
+        <section data-state={state.key} class="border-border flex flex-col gap-4 border-t pt-6">
+          <div class="flex flex-col gap-1">
             <h2 class="text-foreground text-lg font-semibold">{state.label}</h2>
             <p class="text-muted-foreground text-sm">{state.note}</p>
-            {state.key === "error" ? (
-              <DashboardView email={email} tournaments={tournaments} errorCode="league-not-found" />
-            ) : state.key === "empty" ? (
-              <DashboardView email={email} tournaments={[]} />
-            ) : (
-              <DashboardView email={email} tournaments={tournaments} />
-            )}
-          </section>
-        ))}
+          </div>
+          {state.key === "error" ? (
+            <DashboardView email={email} tournaments={tournaments} errorCode="league-not-found" />
+          ) : state.key === "empty" ? (
+            <DashboardView email={email} tournaments={[]} />
+          ) : (
+            <DashboardView email={email} tournaments={tournaments} />
+          )}
+        </section>
+      ))}
+      <div class="grid gap-6 sm:grid-cols-2">
         {notApplicable.map((item) => (
-          <section class="space-y-2">
+          <section class="flex flex-col gap-2">
             <h2 class="text-foreground text-lg font-semibold">{item.label}</h2>
             <Card className="p-4">
               <p class="text-muted-foreground text-sm">{item.reason}</p>
@@ -63,18 +79,19 @@ const notApplicable = [
         ))}
       </div>
     </div>
-  </Layout>
+  </AppLayout>
 )}
 
 <style is:global>
-  /* Mirrors the hover: classes on the league links in DashboardView. */
-  [data-state="hover"] ul li:first-child a {
-    background-color: var(--accent);
-    color: var(--accent-foreground);
+  /* Mirrors the group-hover: border and lift on the league cards in DashboardView (the shadow-lg
+     has no token to reference here, so it is left out). */
+  [data-state="hover"] li:first-child > [data-league-card] [data-slot="card"] {
+    border-color: var(--primary);
+    translate: 0 -0.25rem;
   }
 
-  /* Mirrors the focus-visible: classes on the league links in DashboardView. */
-  [data-state="focus"] ul li:first-child a {
+  /* Mirrors the focus-visible: classes on the league card links in DashboardView. */
+  [data-state="focus"] li:first-child > [data-league-card] {
     box-shadow: 0 0 0 2px var(--ring);
   }
 </style>

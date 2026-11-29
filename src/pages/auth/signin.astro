@@ -1,25 +1,22 @@
 ---
-import Layout from "@/layouts/Layout.astro";
+import AppLayout from "@/layouts/AppLayout.astro";
+import AuthShell from "@/components/auth/AuthShell.astro";
 import SignInForm from "@/components/auth/SignInForm";
-import { Card } from "@/components/ui/card";
 
 const error = Astro.url.searchParams.get("error");
 ---
 
-<Layout title="Sign in">
-  <div class="bg-cosmic flex min-h-screen items-center justify-center p-4">
-    <Card className="w-full max-w-sm p-8">
-      <h1 class="text-foreground text-center text-2xl font-bold">Sign in</h1>
-      <SignInForm serverError={error} client:load />
-      <p class="text-muted-foreground text-center text-sm">
-        Don't have an account?{" "}
-        <a
-          href="/auth/signup"
-          class="text-primary focus-visible:ring-ring rounded-sm outline-hidden hover:underline focus-visible:ring-2"
-        >
-          Sign up
-        </a>
-      </p>
-    </Card>
-  </div>
-</Layout>
+<AppLayout title="Sign in" width="5xl" center history={false}>
+  <AuthShell heading="Sign in" subheading="Welcome back. Pick up where your league left off.">
+    <SignInForm serverError={error} client:load />
+    <p class="text-muted-foreground text-center text-sm">
+      Don't have an account?{" "}
+      <a
+        href="/auth/signup"
+        class="text-primary focus-visible:ring-ring rounded-sm outline-hidden hover:underline focus-visible:ring-2"
+      >
+        Sign up
+      </a>
+    </p>
+  </AuthShell>
+</AppLayout>

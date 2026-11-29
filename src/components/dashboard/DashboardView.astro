@@ -1,4 +1,12 @@
 ---
+/**
+ * "My leagues": the organizer's home page. A header row with the primary action, three stat tiles,
+ * a responsive grid of league cards (each one link with `data-league-card`) and an empty state.
+ * Rendered inside `AppLayout` (width "5xl"), so it has no outer card; sign out lives in the top menu.
+ * Icons are lucide-react rendered statically (no island).
+ */
+import { ArrowRight, CalendarDays, ListOrdered, Plus, Trophy } from "lucide-react";
+import DimensionLine from "@/components/home/DimensionLine.astro";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -7,52 +15,136 @@ import { cn } from "@/lib/utils";
 
 interface Props {
   email: string;
-  tournaments: { id: string; name: string; format?: string }[];
+  tournaments: { id: string; name: string; format?: string; createdAt?: string }[];
   errorCode?: DashboardErrorCode;
 }
 
 const { email, tournaments, errorCode } = Astro.props;
+
+const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" });
+
+/** Formats a created timestamp; unknown or unparsable values give no date at all. */
+function formatCreated(value: string | undefined): { iso: string; label: string } | null {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return { iso: date.toISOString(), label: dateFormat.format(date) };
+}
+
+const cards = tournaments.map((tournament) => ({
+  ...tournament,
+  isCup: tournament.format === "cup",
+  created: formatCreated(tournament.createdAt),
+}));
+
+const cupCount = cards.filter((card) => card.isCup).length;
+const stats = [
+  { label: "Total", value: cards.length, note: "tournaments you organise" },
+  { label: "Leagues", value: cards.length - cupCount, note: "round-robin tables" },
+  { label: "Cups", value: cupCount, note: "knockout brackets" },
+];
+
+const focus = "focus-visible:ring-ring outline-hidden focus-visible:ring-2";
 ---
 
-<Card className="w-full max-w-lg p-8 text-center">
-  <h1 class="text-foreground mb-4 text-3xl font-bold">Dashboard</h1>
-  <p class="text-muted-foreground">
-    Welcome, <span class="text-foreground font-semibold break-words">{email}</span>
-  </p>
+<div class="flex w-full flex-col gap-8">
+  <div class="flex flex-col gap-4">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div class="flex min-w-0 flex-col gap-1">
+        <p class="text-muted-foreground font-mono text-xs tracking-widest uppercase">
+          Team <span class="text-primary">+</span> Dimensioning
+        </p>
+        <h1 class="text-foreground text-3xl font-bold tracking-tight sm:text-4xl">My leagues</h1>
+        <p class="text-muted-foreground text-sm">
+          Signed in as <span class="text-foreground font-medium break-all">{email}</span>
+        </p>
+      </div>
+      <a href="/leagues/new" class:list={cn(buttonVariants({ size: "lg" }), "shrink-0", focus)}>
+        <Plus aria-hidden="true" />
+        New league
+      </a>
+    </div>
+    <DimensionLine label={`${cards.length} on file`} class="text-muted-foreground" />
+  </div>
+
   {errorCode && (
     <Alert variant="destructive">
       <AlertDescription>{DASHBOARD_ERROR_MESSAGES[errorCode]}</AlertDescription>
     </Alert>
   )}
-  {tournaments.length > 0 ? (
-    <ul class="space-y-2 text-left">
-      {tournaments.map((tournament) => (
+
+  <dl class="grid gap-4 sm:grid-cols-3">
+    {stats.map((stat) => (
+      <Card className="gap-1 px-6 py-5">
+        <dt class="text-muted-foreground font-mono text-xs tracking-widest uppercase">{stat.label}</dt>
+        <dd class="text-foreground text-3xl font-bold tabular-nums">{stat.value}</dd>
+        <dd class="text-muted-foreground text-xs">{stat.note}</dd>
+      </Card>
+    ))}
+  </dl>
+
+  {cards.length > 0 ? (
+    <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {cards.map((card) => (
         <li>
-          <a
-            href={`/leagues/${tournament.id}`}
-            class:list={cn(
-              "border-border bg-card text-card-foreground flex items-center justify-between gap-2 rounded-lg border px-4 py-2 transition-colors",
-              "hover:bg-accent hover:text-accent-foreground",
-              "focus-visible:ring-ring outline-hidden focus-visible:ring-2",
-            )}
-          >
-            <span class="min-w-0 break-words">{tournament.name}</span>
-            <span class="text-muted-foreground shrink-0 text-xs">{tournament.format === "cup" ? "Cup" : "League"}</span>
+          <a href={`/leagues/${card.id}`} data-league-card class:list={cn("group block h-full rounded-xl", focus)}>
+            <Card
+              className={cn(
+                "h-full gap-4 px-6 py-5 transition-all",
+                "group-hover:border-primary group-hover:-translate-y-1 group-hover:shadow-lg",
+                "motion-reduce:transition-none motion-reduce:group-hover:translate-y-0",
+              )}
+            >
+              <div class="flex items-center justify-between gap-2">
+                <span
+                  class:list={cn(
+                    "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium",
+                    card.isCup
+                      ? "border-primary/40 bg-primary/10 text-primary"
+                      : "border-border bg-secondary text-secondary-foreground",
+                  )}
+                >
+                  {card.isCup ? (
+                    <Trophy aria-hidden="true" className="size-3.5" />
+                  ) : (
+                    <ListOrdered aria-hidden="true" className="size-3.5" />
+                  )}
+                  {card.isCup ? "Cup" : "League"}
+                </span>
+                {card.created && (
+                  <span class="text-muted-foreground inline-flex items-center gap-1 text-xs">
+                    <CalendarDays aria-hidden="true" className="size-3.5" />
+                    <time datetime={card.created.iso}>{card.created.label}</time>
+                  </span>
+                )}
+              </div>
+              <p class="text-card-foreground text-lg leading-snug font-semibold break-words">{card.name}</p>
+              <span class="text-primary mt-auto inline-flex items-center gap-1 text-sm font-medium">
+                Open
+                <ArrowRight
+                  aria-hidden="true"
+                  className="size-4 transition-transform group-hover:translate-x-1 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
+                />
+              </span>
+            </Card>
           </a>
         </li>
       ))}
     </ul>
   ) : (
-    <p class="text-muted-foreground text-sm">You have no leagues yet.</p>
+    <Card className="items-center gap-4 border-dashed px-6 py-12 text-center">
+      <span aria-hidden="true" class="bg-primary/10 text-primary flex size-12 items-center justify-center rounded-full">
+        <Trophy className="size-6" />
+      </span>
+      <h2 class="text-card-foreground text-xl font-semibold">No leagues yet</h2>
+      <p class="text-muted-foreground max-w-sm text-sm">
+        Draft a round-robin league or a knockout cup; the fixtures are drawn for you and players enter scores through
+        one link.
+      </p>
+      <a href="/leagues/new" class:list={cn(buttonVariants(), focus)}>
+        <Plus aria-hidden="true" />
+        Create your first league
+      </a>
+    </Card>
   )}
-  <div>
-    <a href="/leagues/new" class:list={buttonVariants()}>
-      Create league
-    </a>
-  </div>
-  <form method="POST" action="/api/auth/signout">
-    <button type="submit" class:list={buttonVariants({ variant: "outline" })}>
-      Sign out
-    </button>
-  </form>
-</Card>
+</div>
