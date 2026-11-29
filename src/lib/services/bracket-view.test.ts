@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildBracketView } from "@/lib/services/bracket-view";
+import { buildBracketView, roundLabel } from "@/lib/services/bracket-view";
 import type { CupMatchDTO, PlayerDTO } from "@/types";
 
 const ann: PlayerDTO = { id: "p1", name: "Ann" };
@@ -97,5 +97,55 @@ describe("buildBracketView", () => {
 
   it("returns no rounds and no champion for no matches", () => {
     expect(buildBracketView([])).toEqual({ rounds: [], champion: null });
+  });
+
+  it("labels each round counted back from the final", () => {
+    const view = buildBracketView([
+      match(1, 1, dan, eve),
+      match(2, 2, ann, null),
+      match(3, 2, cid, bob),
+      match(4, 3, null, null),
+    ]);
+    expect(view.rounds.map((r) => r.label)).toEqual(["Quarter-finals", "Semi-finals", "Final"]);
+  });
+
+  it("marks the slot that won a played match, whichever side it is", () => {
+    const view = buildBracketView([match(1, 1, ann, bob, { a: 2, b: 1 }), match(2, 1, cid, dan, { a: 0, b: 3 })]);
+    expect(view.rounds[0].matches.map((m) => m.winner)).toEqual(["a", "b"]);
+  });
+
+  it("has no winner for an unplayed match", () => {
+    const view = buildBracketView(threePlayers({ a: 2, b: 1 }, null));
+    expect(view.rounds[1].matches[0].winner).toBeNull();
+  });
+
+  it("counts the played matches of each round", () => {
+    const view = buildBracketView([
+      match(1, 1, ann, dan, { a: 1, b: 0 }),
+      match(2, 1, bob, cid),
+      match(3, 2, ann, null),
+    ]);
+    expect(view.rounds.map((r) => [r.played, r.matches.length])).toEqual([
+      [1, 2],
+      [0, 1],
+    ]);
+  });
+});
+
+describe("roundLabel", () => {
+  it("calls the only round of a one-round cup the final", () => {
+    expect(roundLabel(1, 1)).toBe("Final");
+  });
+
+  it("names a two-round cup semi-finals, then final", () => {
+    expect([1, 2].map((r) => roundLabel(r, 2))).toEqual(["Semi-finals", "Final"]);
+  });
+
+  it("names a three-round cup quarter-finals, semi-finals, final", () => {
+    expect([1, 2, 3].map((r) => roundLabel(r, 3))).toEqual(["Quarter-finals", "Semi-finals", "Final"]);
+  });
+
+  it("keeps the number of the rounds before the quarter-finals", () => {
+    expect([1, 2, 3, 4].map((r) => roundLabel(r, 4))).toEqual(["Round 1", "Quarter-finals", "Semi-finals", "Final"]);
   });
 });

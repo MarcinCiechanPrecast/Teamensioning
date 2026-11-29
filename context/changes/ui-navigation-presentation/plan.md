@@ -316,9 +316,9 @@ Write the new shell into the project rules and run the browser-level suites.
 
 #### Automated
 
-- [x] 1.1 Navigation model unit tests pass
-- [x] 1.2 `npm run lint`, `npm run check:ui`, `npm test`, `npx astro check` pass
-- [x] 1.3 `npm run build` succeeds
+- [x] 1.1 Navigation model unit tests pass — fb4d2ef
+- [x] 1.2 `npm run lint`, `npm run check:ui`, `npm test`, `npx astro check` pass — fb4d2ef
+- [x] 1.3 `npm run build` succeeds — fb4d2ef
 
 #### Manual
 
@@ -339,8 +339,8 @@ Write the new shell into the project rules and run the browser-level suites.
 
 #### Automated
 
-- [ ] 3.1 Bracket view unit tests pass
-- [ ] 3.2 `npm run lint`, `npm run check:ui`, `npm test`, `npx astro check` pass
+- [x] 3.1 Bracket view unit tests pass
+- [x] 3.2 `npm run lint`, `npm run check:ui`, `npm test`, `npx astro check` pass
 
 #### Manual
 
