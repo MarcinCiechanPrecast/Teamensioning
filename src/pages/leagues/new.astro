@@ -22,7 +22,7 @@ async function loadSeasonSource(id: string | null): Promise<CreateFormInitial | 
 
   const { data: league, error } = await supabase
     .from("tournaments")
-    .select("id, name, format, points_win, points_draw, points_loss")
+    .select("id, name, format, points_win, points_draw, points_loss, group_count, group_advance")
     .eq("id", id)
     .maybeSingle();
   if (error || !league) {
@@ -31,7 +31,7 @@ async function loadSeasonSource(id: string | null): Promise<CreateFormInitial | 
   }
 
   const [playersResult, matchesResult] = await Promise.all([
-    supabase.from("players").select("id, name").eq("tournament_id", league.id),
+    supabase.from("players").select("id, name, group_no").eq("tournament_id", league.id),
     supabase.from("matches").select("position, player_a_id, player_b_id").eq("tournament_id", league.id),
   ]);
   if (playersResult.error || matchesResult.error) {
@@ -45,7 +45,7 @@ async function loadSeasonSource(id: string | null): Promise<CreateFormInitial | 
   const format: TournamentFormat = league.format === "cup" || league.format === "groups" ? league.format : "league";
   const players = recoverEntryOrder(
     format,
-    playersResult.data,
+    playersResult.data.map((player) => ({ id: player.id, name: player.name, group: player.group_no })),
     matchesResult.data.map((match) => ({
       position: match.position,
       playerAId: match.player_a_id,
@@ -60,6 +60,9 @@ async function loadSeasonSource(id: string | null): Promise<CreateFormInitial | 
     pointsDraw: league.points_draw,
     pointsLoss: league.points_loss,
     players: players.map((player) => player.name),
+    ...(format === "groups" && league.group_count !== null && league.group_advance !== null
+      ? { groupCount: league.group_count, groupAdvance: league.group_advance }
+      : {}),
   };
 }
 

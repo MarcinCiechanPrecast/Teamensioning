@@ -68,10 +68,15 @@ export interface SharedLeagueDTO {
   /** Payloads without a format are leagues. */
   format: TournamentFormat;
   players: PlayerDTO[];
-  /** Matches with both players known. For a cup, use `cupMatches` instead: it keeps open slots. */
+  /**
+   * Matches with both players known. For a cup, use `cupMatches` instead: it keeps open slots. For the group format
+   * these are the group matches only (the knockout is in `cupMatches`).
+   */
   fixtures: FixtureDTO[];
-  /** Cup only: every match of the bracket, open slots included. */
+  /** Cup: every match of the bracket. Group format: every knockout match. Open slots included. */
   cupMatches?: CupMatchDTO[];
+  /** Group format only: how many groups and how many players of each go through to the knockout. */
+  groupSettings?: { count: number; advance: number };
 }
 
 /** One leaderboard row: a player's record over the played matches of a league. */

@@ -14,7 +14,7 @@ import { Trophy } from "lucide-react";
 import ScoreInput from "@/components/ScoreInput.astro";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import type { BracketMatchView, BracketSlotView, BracketView } from "@/lib/services/bracket-view";
+import type { BracketMatchView, BracketView } from "@/lib/services/bracket-view";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -25,14 +25,17 @@ interface Props {
   action: string;
   /** The share token, sent as a hidden field in "enter" mode. */
   token?: string;
+  /** Labels for open slots by match id (e.g. "Winner Group A" before a knockout is drawn); "TBD" otherwise. */
+  placeholders?: Partial<Record<string, { a: string; b: string }>>;
 }
 
-const { view, mode, action, token } = Astro.props;
+const { view, mode, action, token, placeholders = {} } = Astro.props;
 
 const firstRound = view.rounds[0]?.round;
 const lastRound = view.rounds.at(-1)?.round;
 
-const slotName = (slot: BracketSlotView) => slot.player?.name ?? "TBD";
+const slotName = (match: BracketMatchView, side: "a" | "b") =>
+  match[side].player?.name ?? placeholders[match.id]?.[side] ?? "TBD";
 const byes = (match: BracketMatchView) => [match.a, match.b].filter((slot) => slot.bye && slot.player);
 const hasForm = (match: BracketMatchView) => (mode === "enter" ? match.ready : match.played);
 const showResult = (match: BracketMatchView) => match.score !== null && mode === "enter";
@@ -76,12 +79,12 @@ const subheadingClass = "text-muted-foreground mt-0.5 text-xs";
             <li class:list={matchClass(round.round)}>
               <p class="text-sm break-words">
                 <span class="sr-only">
-                  {slotName(match.a)} vs {slotName(match.b)}
+                  {slotName(match, "a")} vs {slotName(match, "b")}
                 </span>
                 <span aria-hidden="true">
-                  <span class:list={slotClass(match, "a")}>{slotName(match.a)}</span>{" "}
+                  <span class:list={slotClass(match, "a")}>{slotName(match, "a")}</span>{" "}
                   <span class="text-muted-foreground text-xs">vs</span>{" "}
-                  <span class:list={slotClass(match, "b")}>{slotName(match.b)}</span>
+                  <span class:list={slotClass(match, "b")}>{slotName(match, "b")}</span>
                 </span>
               </p>
               {(showResult(match) || byes(match).length > 0) && (
@@ -103,11 +106,21 @@ const subheadingClass = "text-muted-foreground mt-0.5 text-xs";
                   {mode === "enter" && <input type="hidden" name="token" value={token} />}
                   <input type="hidden" name="matchId" value={match.id} />
                   <span class="flex items-center justify-between gap-1">
-                    <ScoreInput compact name="scoreA" value={match.score?.a} label={`Score of ${slotName(match.a)}`} />
+                    <ScoreInput
+                      compact
+                      name="scoreA"
+                      value={match.score?.a}
+                      label={`Score of ${slotName(match, "a")}`}
+                    />
                     <span aria-hidden="true" class="text-muted-foreground font-semibold">
                       :
                     </span>
-                    <ScoreInput compact name="scoreB" value={match.score?.b} label={`Score of ${slotName(match.b)}`} />
+                    <ScoreInput
+                      compact
+                      name="scoreB"
+                      value={match.score?.b}
+                      label={`Score of ${slotName(match, "b")}`}
+                    />
                   </span>
                   <button type="submit" class:list={cn(buttonVariants(), "w-full")}>
                     Save

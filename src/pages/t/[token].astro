@@ -1,6 +1,7 @@
 ---
 import AppLayout from "@/layouts/AppLayout.astro";
 import Bracket from "@/components/cup/Bracket.astro";
+import SharedGroups from "@/components/groups/SharedGroups.astro";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
@@ -18,6 +19,7 @@ import {
 } from "@/lib/services/shared-league";
 import { loadSharedLeague } from "@/lib/services/shared-league-loader";
 import { buildBracketView } from "@/lib/services/bracket-view";
+import { buildGroupViews } from "@/lib/services/group-stage";
 import { currentMatchday, groupIntoMatchdays } from "@/lib/services/matchdays";
 import { SCORE_ERROR_MESSAGES, isScoreErrorCode } from "@/lib/services/score-submission";
 import { computeStandings } from "@/lib/services/standings";
@@ -38,7 +40,9 @@ const visibleFixtures = shared
 const playedFixtures = shared ? shared.fixtures.filter((fixture) => fixture.score !== null) : [];
 const standings = shared ? computeStandings(shared) : [];
 const isCup = shared?.format === "cup";
-const bracketView = shared?.cupMatches ? buildBracketView(shared.cupMatches) : null;
+const groupSettings = shared?.format === "groups" ? (shared.groupSettings ?? null) : null;
+const groups = shared && groupSettings ? buildGroupViews(shared) : [];
+const bracketView = isCup && shared.cupMatches ? buildBracketView(shared.cupMatches) : null;
 const current = shared ? currentMatchday(groupIntoMatchdays(shared.fixtures, shared.players.length)) : null;
 const profileHref = (playerId: string) => playerProfilePath(token, playerId);
 // The query string only selects a fixed message: free text from a crafted link is never shown.
@@ -54,22 +58,30 @@ const rowClass = "border-border bg-card text-card-foreground rounded-lg border p
 const titleClass = "text-foreground text-lg leading-none font-semibold";
 
 // "<n> matches" and the points line render once, in the header.
+const allMatches = shared ? [...shared.fixtures, ...(shared.cupMatches ?? [])] : [];
 const meta = shared
-  ? isCup
+  ? groupSettings
     ? [
-        `${shared.cupMatches?.length ?? 0} matches`,
-        `${(shared.cupMatches ?? []).filter((match) => match.score !== null).length} played`,
-      ]
-    : [
-        `${shared.fixtures.length} matches`,
-        `${playedFixtures.length} played`,
+        `${allMatches.length} matches`,
+        `${allMatches.filter((match) => match.score !== null).length} played`,
         `W ${shared.league.points_win} / D ${shared.league.points_draw} / L ${shared.league.points_loss}`,
+        `${groupSettings.count} groups, top ${groupSettings.advance} go through`,
       ]
+    : isCup
+      ? [
+          `${shared.cupMatches?.length ?? 0} matches`,
+          `${(shared.cupMatches ?? []).filter((match) => match.score !== null).length} played`,
+        ]
+      : [
+          `${shared.fixtures.length} matches`,
+          `${playedFixtures.length} played`,
+          `W ${shared.league.points_win} / D ${shared.league.points_draw} / L ${shared.league.points_loss}`,
+        ]
   : [];
 ---
 
 {shared ? (
-  <AppLayout title={shared.league.name} history={false} width={isCup ? "7xl" : "3xl"}>
+  <AppLayout title={shared.league.name} history={false} width={shared.format === "league" ? "3xl" : "7xl"}>
     <div class="flex flex-col gap-6">
       <LeagueHeader name={shared.league.name} format={shared.format} meta={meta} />
       {errorMessage && (
@@ -82,7 +94,12 @@ const meta = shared
           <AlertDescription>A score was already entered for that match. It is shown below.</AlertDescription>
         </Alert>
       )}
-      {isCup && bracketView ? (
+      {groupSettings ? (
+        <>
+          <SharedGroups token={token} groups={groups} knockout={shared.cupMatches ?? []} settings={groupSettings} />
+          <PlayerLinks token={token} players={shared.players} />
+        </>
+      ) : isCup && bracketView ? (
         <>
           <Card className="gap-4">
             <CardHeader>

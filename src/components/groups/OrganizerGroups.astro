@@ -1,0 +1,118 @@
+---
+/**
+ * The organizer's view of a group-stage tournament: the knockout (with the draw action once every group match has a
+ * score), then one card per group with its table and its matches (corrections allowed until the knockout is drawn).
+ * Page messages are passed in and rendered once, at the top, so there is at most one alert and one status.
+ */
+import { Shuffle } from "lucide-react";
+import Bracket from "@/components/cup/Bracket.astro";
+import OrganizerFixtureList from "@/components/leagues/OrganizerFixtureList.astro";
+import StandingsTable from "@/components/share/StandingsTable.astro";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
+import { buildBracketView } from "@/lib/services/bracket-view";
+import {
+  drawKnockout,
+  isKnockoutDrawn,
+  knockoutPlaceholders,
+  sourceLabel,
+  type GroupView,
+} from "@/lib/services/group-stage";
+import { cn } from "@/lib/utils";
+import type { CupMatchDTO } from "@/types";
+
+interface Props {
+  leagueId: string;
+  groups: GroupView[];
+  knockout: CupMatchDTO[];
+  settings: { count: number; advance: number };
+  errorMessage: string | null;
+  notice: string | null;
+}
+
+const { leagueId, groups, knockout, settings, errorMessage, notice } = Astro.props;
+
+const drawn = isKnockoutDrawn(knockout);
+const draw = drawn ? null : drawKnockout(groups, settings.advance, knockout);
+const groupMatches = groups.reduce((sum, group) => sum + group.fixtures.length, 0);
+const groupPlayed = groups.reduce((sum, group) => sum + group.fixtures.filter((f) => f.score !== null).length, 0);
+const bracketView = buildBracketView(knockout);
+const placeholders = knockoutPlaceholders(settings.count, settings.advance, knockout);
+
+const focus = "focus-visible:ring-ring outline-hidden focus-visible:ring-2";
+const titleClass = "text-foreground text-lg leading-none font-semibold";
+const rowClass = "border-border bg-card text-card-foreground rounded-lg border px-4 py-2";
+---
+
+<div class="flex flex-col gap-6">
+  {errorMessage && (
+    <Alert variant="destructive">
+      <AlertDescription>{errorMessage}</AlertDescription>
+    </Alert>
+  )}
+  {notice && (
+    <Alert variant="success" role="status">
+      <AlertDescription>{notice}</AlertDescription>
+    </Alert>
+  )}
+
+  <Card className="gap-4">
+    <CardHeader>
+      <h2 class:list={titleClass}>Knockout</h2>
+      <CardDescription>
+        {drawn
+          ? "Correct a played knockout match here. A winner can change until the next round is played."
+          : draw
+            ? "Every group match has a score. Check the draw below, then start the knockout. Group scores lock once it is drawn."
+            : `The knockout is drawn once every group match has a score (${groupPlayed} of ${groupMatches} played).`}
+      </CardDescription>
+    </CardHeader>
+    <CardContent className="flex flex-col gap-4">
+      {draw && (
+        <form method="POST" action={`/api/leagues/${leagueId}/knockout`} class="flex flex-col gap-3">
+          <ol class="flex flex-col gap-2" aria-label="Knockout draw">
+            {draw.map((match) => (
+              <li class:list={cn(rowClass, "flex flex-wrap items-center justify-between gap-2 text-sm")}>
+                <span class="text-foreground font-medium break-words">
+                  {match.a.name} vs {match.b.name}
+                </span>
+                <span class="text-muted-foreground text-xs">
+                  {sourceLabel(match.sources.a)} · {sourceLabel(match.sources.b)}
+                </span>
+              </li>
+            ))}
+          </ol>
+          <button type="submit" class:list={cn(buttonVariants(), "w-fit", focus)}>
+            <Shuffle className="size-4" aria-hidden="true" />
+            Draw the knockout
+          </button>
+        </form>
+      )}
+      <Bracket
+        view={bracketView}
+        mode="correct"
+        action={`/api/leagues/${leagueId}/scores`}
+        placeholders={placeholders}
+      />
+    </CardContent>
+  </Card>
+
+  <div class="grid gap-6 lg:grid-cols-2">
+    {groups.map((group) => (
+      <Card className="gap-4">
+        <CardContent className="flex flex-col gap-4">
+          <div class="overflow-x-auto">
+            <StandingsTable standings={group.standings} caption={group.label} qualifyUpTo={settings.advance} />
+          </div>
+          <OrganizerFixtureList
+            leagueId={leagueId}
+            fixtures={group.fixtures}
+            playerCount={group.players.length}
+            positionOffset={group.positionOffset}
+          />
+        </CardContent>
+      </Card>
+    ))}
+  </div>
+</div>

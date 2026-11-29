@@ -15,12 +15,14 @@ interface Props {
   fixtures: FixtureDTO[];
   /** Players in the league (or group): sets how many fixtures make a matchday. */
   playerCount: number;
+  /** Stored position before the first fixture of this round robin (a group after earlier groups). */
+  positionOffset?: number;
   /** The league's current matchday (computed over every fixture, not just the visible ones). */
   current: number | null;
 }
 
-const { token, fixtures, playerCount, current } = Astro.props;
-const matchdays = groupIntoMatchdays(fixtures, playerCount);
+const { token, fixtures, playerCount, positionOffset = 0, current } = Astro.props;
+const matchdays = groupIntoMatchdays(fixtures, playerCount, positionOffset);
 const rowClass = "border-border bg-card text-card-foreground rounded-lg border px-4 py-2";
 ---
 

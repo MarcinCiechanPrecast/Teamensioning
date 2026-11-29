@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase";
 import { errorFields, logServerEvent } from "@/lib/observability";
 import { generateBracket } from "@/lib/services/bracket";
 import { generateFixtures } from "@/lib/services/fixtures";
+import { generateGroupStage } from "@/lib/services/group-stage";
 import { createTournamentSchema } from "@/lib/validation/league";
 
 function formString(value: FormDataEntryValue | null): string {
@@ -18,13 +19,16 @@ export const POST: APIRoute = async (context) => {
 
   const form = await context.request.formData();
   // A missing or unknown format means league, so a post from an old form keeps working.
-  const format = formString(form.get("format")) === "cup" ? "cup" : "league";
+  const rawFormat = formString(form.get("format"));
+  const format = rawFormat === "cup" || rawFormat === "groups" ? rawFormat : "league";
   const parsed = createTournamentSchema.safeParse({
     format,
     name: formString(form.get("name")),
     pointsWin: formString(form.get("pointsWin")),
     pointsDraw: formString(form.get("pointsDraw")),
     pointsLoss: formString(form.get("pointsLoss")),
+    groupCount: formString(form.get("groupCount")),
+    groupAdvance: formString(form.get("groupAdvance")),
     players: form
       .getAll("players")
       .map(formString)
@@ -80,6 +84,39 @@ export const POST: APIRoute = async (context) => {
     }
 
     return context.redirect(`/leagues/${cupId}`);
+  }
+
+  if (input.format === "groups") {
+    const plan = generateGroupStage(input.players.length, input.groupCount, input.groupAdvance);
+    // Re-map to plain snake_case objects: the generator's interfaces are not assignable to the RPC's Json type.
+    const {
+      data: groupsId,
+      error: groupsError,
+      status: groupsStatus,
+    } = await supabase.rpc("create_groups", {
+      p_name: input.name,
+      p_points_win: input.pointsWin,
+      p_points_draw: input.pointsDraw,
+      p_points_loss: input.pointsLoss,
+      p_players: input.players,
+      p_groups: plan.groups,
+      p_group_count: input.groupCount,
+      p_group_advance: input.groupAdvance,
+      p_fixtures: plan.fixtures.map(({ a, b }) => ({ a, b })),
+      p_bracket: plan.knockout.map((match) => ({
+        round: match.round,
+        position: match.position,
+        next_position: match.nextPosition,
+        next_slot: match.nextSlot,
+      })),
+    });
+
+    if (groupsError) {
+      logCreateFailure(groupsError, groupsStatus);
+      return failWith(groupsError.code === "23505" ? "Player names must be unique" : groupsError.message);
+    }
+
+    return context.redirect(`/leagues/${groupsId}`);
   }
 
   const { name, pointsWin, pointsDraw, pointsLoss, players } = input;

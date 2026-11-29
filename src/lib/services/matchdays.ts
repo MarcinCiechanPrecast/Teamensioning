@@ -14,10 +14,12 @@ export interface Matchday<T extends Pick<FixtureDTO, "position" | "playerA" | "p
  * If a derived matchday would contain a player twice (a schedule not made by the circle method) the whole
  * list is returned as one group with `number: null`, which renders exactly as an ungrouped list.
  * Fixtures keep their input order inside a matchday; empty matchdays (e.g. after filtering) are dropped.
+ * `positionOffset` is subtracted first: a group's round robin is stored after the groups before it.
  */
 export function groupIntoMatchdays<T extends Pick<FixtureDTO, "position" | "playerA" | "playerB" | "score">>(
   fixtures: T[],
   playerCount: number,
+  positionOffset = 0,
 ): Matchday<T>[] {
   const perMatchday = Math.floor(playerCount / 2);
   if (fixtures.length === 0) return [];
@@ -25,7 +27,7 @@ export function groupIntoMatchdays<T extends Pick<FixtureDTO, "position" | "play
 
   const byNumber = new Map<number, T[]>();
   for (const fixture of fixtures) {
-    const number = Math.ceil(fixture.position / perMatchday);
+    const number = Math.ceil((fixture.position - positionOffset) / perMatchday);
     byNumber.set(number, [...(byNumber.get(number) ?? []), fixture]);
   }
 

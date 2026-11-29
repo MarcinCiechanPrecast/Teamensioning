@@ -5,7 +5,7 @@
  * Each meta item renders once in its own span, so texts such as "<n> matches" stay unique on the page.
  * Icons are lucide-react rendered statically (no client directive, no island).
  */
-import { ListOrdered, Trophy } from "lucide-react";
+import { LayoutGrid, ListOrdered, Trophy } from "lucide-react";
 import type { TournamentFormat } from "@/types";
 
 interface Props {
@@ -15,19 +15,17 @@ interface Props {
 }
 
 const { name, format, meta } = Astro.props;
-const isCup = format === "cup";
+const BADGE_LABEL = { league: "League", cup: "Cup", groups: "Groups + knockout" } as const;
 const hasActions = Astro.slots.has("default");
 ---
 
 <header class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
   <div class="flex min-w-0 flex-col gap-2">
     <span class="border-border bg-secondary text-secondary-foreground inline-flex w-fit items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium">
-      {isCup ? (
-        <Trophy className="size-3.5" aria-hidden="true" />
-      ) : (
-        <ListOrdered className="size-3.5" aria-hidden="true" />
-      )}
-      {isCup ? "Cup" : "League"}
+      {format === "cup" && <Trophy className="size-3.5" aria-hidden="true" />}
+      {format === "groups" && <LayoutGrid className="size-3.5" aria-hidden="true" />}
+      {format === "league" && <ListOrdered className="size-3.5" aria-hidden="true" />}
+      {BADGE_LABEL[format]}
     </span>
     <h1 class="text-foreground text-3xl font-bold tracking-tight break-words sm:text-4xl">{name}</h1>
     {meta.length > 0 && (

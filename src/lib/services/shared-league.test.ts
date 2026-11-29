@@ -274,3 +274,95 @@ describe("isValidShareToken", () => {
     expect(isValidShareToken(token)).toBe(false);
   });
 });
+
+describe("toSharedLeague for the group format", () => {
+  const payload = (overrides: Record<string, unknown> = {}): Json => ({
+    league: {
+      name: "Groups",
+      points_win: 3,
+      points_draw: 1,
+      points_loss: 0,
+      format: "groups",
+      group_count: 2,
+      group_advance: 1,
+      ...overrides,
+    },
+    players: [
+      { id: "a1", name: "Ann", group: 1 },
+      { id: "a2", name: "Amy", group: 1 },
+      { id: "b1", name: "Bob", group: 2 },
+      { id: "b2", name: "Ben", group: 2 },
+    ],
+    matches: [
+      {
+        id: "g1",
+        position: 1,
+        player_a_id: "a1",
+        player_b_id: "a2",
+        score_a: 2,
+        score_b: 0,
+        round: null,
+        next_match_id: null,
+      },
+      {
+        id: "g2",
+        position: 2,
+        player_a_id: "b1",
+        player_b_id: "b2",
+        score_a: null,
+        score_b: null,
+        round: null,
+        next_match_id: null,
+      },
+      {
+        id: "k1",
+        position: 3,
+        player_a_id: null,
+        player_b_id: null,
+        score_a: null,
+        score_b: null,
+        round: 1,
+        next_match_id: null,
+      },
+    ],
+  });
+
+  it("puts group matches in fixtures, knockout matches in cupMatches, and keeps each player's group", () => {
+    const shared = toSharedLeague(payload());
+    expect(shared?.format).toBe("groups");
+    expect(shared?.groupSettings).toEqual({ count: 2, advance: 1 });
+    expect(shared?.fixtures.map((f) => f.id)).toEqual(["g1", "g2"]);
+    expect(shared?.cupMatches?.map((m) => [m.id, m.round, m.playerA, m.playerB])).toEqual([["k1", 1, null, null]]);
+    expect(shared?.players.map((p) => [p.name, p.group])).toEqual([
+      ["Ann", 1],
+      ["Amy", 1],
+      ["Bob", 2],
+      ["Ben", 2],
+    ]);
+  });
+
+  it("keeps a drawn knockout match out of the group fixtures", () => {
+    const base = payload() as { matches: Record<string, unknown>[] };
+    const drawn = {
+      ...base,
+      matches: base.matches.map((m) => (m.id === "k1" ? { ...m, player_a_id: "a1", player_b_id: "b1" } : m)),
+    };
+    const shared = toSharedLeague(drawn as Json);
+    expect(shared?.fixtures.map((f) => f.id)).toEqual(["g1", "g2"]);
+    expect(shared?.cupMatches?.[0]?.playerA?.name).toBe("Ann");
+  });
+
+  it("rejects a group payload without settings or with a player outside any group", () => {
+    expect(toSharedLeague(payload({ group_count: null }))).toBeNull();
+    const base = payload() as { players: Record<string, unknown>[] };
+    expect(
+      toSharedLeague({ ...base, players: [...base.players, { id: "x", name: "X", group: null }] } as Json),
+    ).toBeNull();
+  });
+
+  it("rejects an open slot in a group match", () => {
+    const base = payload() as { matches: Record<string, unknown>[] };
+    const broken = { ...base, matches: base.matches.map((m) => (m.id === "g2" ? { ...m, player_b_id: null } : m)) };
+    expect(toSharedLeague(broken as Json)).toBeNull();
+  });
+});

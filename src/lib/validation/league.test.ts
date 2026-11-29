@@ -196,3 +196,44 @@ describe("createTournamentSchema", () => {
     expect(createTournamentSchema.safeParse({ format: "swiss", name: "X", players }).success).toBe(false);
   });
 });
+
+describe("createTournamentSchema for the group format", () => {
+  const six = ["A", "B", "C", "D", "E", "F"];
+  const input = (overrides: Record<string, unknown> = {}) => ({
+    format: "groups",
+    name: "Spring groups",
+    pointsWin: "3",
+    pointsDraw: "1",
+    pointsLoss: "0",
+    groupCount: "2",
+    groupAdvance: "2",
+    players: six,
+    ...overrides,
+  });
+
+  it("accepts 2 or 4 groups with 1 or 2 qualifiers and coerces them to numbers", () => {
+    const parsed = createTournamentSchema.parse(input());
+    expect(parsed).toMatchObject({ format: "groups", groupCount: 2, groupAdvance: 2, pointsWin: 3 });
+    const twelve = Array.from({ length: 12 }, (_, i) => `P${i}`);
+    expect(
+      createTournamentSchema.safeParse(input({ groupCount: "4", groupAdvance: "1", players: twelve })).success,
+    ).toBe(true);
+  });
+
+  it("refuses other group settings", () => {
+    expect(createTournamentSchema.safeParse(input({ groupCount: "3" })).success).toBe(false);
+    expect(createTournamentSchema.safeParse(input({ groupAdvance: "3" })).success).toBe(false);
+    expect(createTournamentSchema.safeParse(input({ groupCount: "" })).success).toBe(false);
+  });
+
+  it("needs at least 3 players per group", () => {
+    const result = createTournamentSchema.safeParse(input({ players: six.slice(0, 5) }));
+    expect(result.success).toBe(false);
+    expect(result.error?.issues.map((issue) => issue.message)).toContain("Every group needs at least 3 players");
+    expect(createTournamentSchema.safeParse(input({ groupCount: "4" })).success).toBe(false);
+  });
+
+  it("keeps the league points rule", () => {
+    expect(createTournamentSchema.safeParse(input({ pointsWin: "0", pointsDraw: "1" })).success).toBe(false);
+  });
+});

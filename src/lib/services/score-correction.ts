@@ -7,6 +7,7 @@ export const CORRECTION_ERROR_MESSAGES = {
   "match-not-found": "That match could not be found or has no score to correct.",
   "next-round-played": "The next round has already been played, so this score can no longer be changed.",
   "draw-not-allowed": "A cup match cannot end in a draw. Enter a winner.",
+  "groups-locked": "The knockout has been drawn, so group scores can no longer change.",
   server: "The score could not be saved. Try again.",
 } as const;
 
@@ -25,6 +26,8 @@ const INVALID_TEXT_REPRESENTATION = "22P02";
 /** The cup trigger refuses a change of winner once the next match has a result (errcode 55000). */
 const OBJECT_NOT_IN_PREREQUISITE_STATE = "55000";
 const NEXT_ROUND_PLAYED_MESSAGE = "cup_next_round_played";
+/** The same trigger refuses a group-match correction once the knockout is drawn (also errcode 55000). */
+const GROUPS_LOCKED_MESSAGE = "groups_knockout_started";
 /** The cup trigger refuses a draw with errcode P0001 and this hint (23514 stays the score range check). */
 const RAISE_EXCEPTION = "P0001";
 const DRAW_HINT = "cup_draw_not_allowed";
@@ -42,6 +45,7 @@ export function toCorrectionOutcome(result: {
   inTournament?: boolean;
 }): CorrectionOutcome {
   if (result.error) {
+    if (result.error.message === GROUPS_LOCKED_MESSAGE) return { kind: "error", code: "groups-locked" };
     if (result.error.code === OBJECT_NOT_IN_PREREQUISITE_STATE || result.error.message === NEXT_ROUND_PLAYED_MESSAGE) {
       return { kind: "error", code: "next-round-played" };
     }

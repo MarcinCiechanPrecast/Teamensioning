@@ -93,3 +93,16 @@ describe("isCorrectionErrorCode", () => {
     expect(isCorrectionErrorCode(value)).toBe(false);
   });
 });
+
+describe("toCorrectionOutcome for the group format", () => {
+  it("tells a locked group score apart from a played next round (both errcode 55000)", () => {
+    expect(toCorrectionOutcome({ error: { code: "55000", message: "groups_knockout_started" }, rowCount: 0 })).toEqual({
+      kind: "error",
+      code: "groups-locked",
+    });
+    expect(toCorrectionOutcome({ error: { code: "55000", message: "cup_next_round_played" }, rowCount: 0 })).toEqual({
+      kind: "error",
+      code: "next-round-played",
+    });
+  });
+});
