@@ -33,6 +33,9 @@ Full server-side rendering (`output: "server"` in astro.config.mjs). All pages a
 - `src/middleware.ts` — runs on every request, resolves the current user, attaches to `context.locals.user`. Redirects unauthenticated users away from routes listed in `PROTECTED_ROUTES`.
 - API endpoints: `src/pages/api/auth/{signin,signup,signout}.ts`
 - `POST /api/scores` (`src/pages/api/scores.ts`) — the anonymous write endpoint: share token in a hidden form field, calls the `submit_match_score` RPC as anon, outside `PROTECTED_ROUTES`.
+- Share-link pages (anonymous, `noindex`): `/t/<token>` (`src/pages/t/[token].astro`; league, cup or groups view) and the player profile `/t/<token>/players/<id>` (`src/lib/services/player-profile.ts`). Both read through the `get_shared_league` RPC.
+- Owner endpoints (RLS + owner check in `security definer` RPCs): `POST /api/leagues/[id]/share-link` (`rotate_share_token`, old link stops working), `POST /api/leagues/[id]/knockout` (`seed_knockout`, draws a groups tournament's knockout from the group tables once every group match has a score). `POST /api/leagues` creates through `create_league`, `create_cup` or `create_groups`; `/leagues/new?from=<id>` prefills a new season.
+- Formats: `league`, `cup`, `groups` (`src/lib/services/group-stage.ts`). A match with a `round` is a knockout match (cup or the knockout of `groups`); group results lock once the knockout is drawn (55000 `groups_knockout_started`).
 - Auth pages: `src/pages/auth/{signin,signup,confirm-email}.astro`
 - Protected page example: `src/pages/dashboard.astro`
 

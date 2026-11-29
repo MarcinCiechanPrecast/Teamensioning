@@ -99,13 +99,13 @@ is committed on its own.
 
 ### Automated
 
-- [ ] Phase 1 — Matchdays
-- [ ] Phase 2 — Player profile
-- [ ] Phase 3 — New season
-- [ ] Phase 4 — Reset share link
-- [ ] Phase 5 — Groups → knockout
-- [ ] Phase 6 — Docs and full verification
+- [x] Phase 1 — Matchdays
+- [x] Phase 2 — Player profile
+- [x] Phase 3 — New season
+- [x] Phase 4 — Reset share link
+- [x] Phase 5 — Groups → knockout
+- [x] Phase 6 — Docs and full verification
 
 ### Manual
 
-- [ ] Browse every new view in the browser and save screenshots
+- [x] Browse every new view in the browser and save screenshots (`screens/`)
