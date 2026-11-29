@@ -16,12 +16,15 @@ interface Props {
   value?: number;
   min?: number;
   max?: number;
+  /** Keeps the small steppers at every breakpoint, for tight layouts such as the cup ladder. */
+  compact?: boolean;
 }
 
-const { name, label, value, min = 0, max = 99 } = Astro.props;
+const { name, label, value, min = 0, max = 99, compact = false } = Astro.props;
 
 const stepClass = cn(
-  "text-muted-foreground hover:bg-accent hover:text-accent-foreground flex w-8 items-center justify-center sm:w-10",
+  "text-muted-foreground hover:bg-accent hover:text-accent-foreground flex w-8 items-center justify-center",
+  !compact && "sm:w-10",
   "transition-colors select-none active:scale-90 motion-reduce:transition-none motion-reduce:active:scale-100",
 );
 ---

@@ -5,21 +5,37 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
+// When email confirmation is off, signup already opened a session: "now sign in" would send that user in circles.
+// The session decides first; DEV only picks between the two signed-out texts.
+const signedIn = Boolean(Astro.locals.user);
 const isAutoConfirmed = import.meta.env.DEV;
 
-const content = isAutoConfirmed
+const content = signedIn
   ? {
       icon: CircleCheck,
       heading: "Registration successful",
-      description: "Your account has been created. You can now sign in.",
-      linkText: "Go to sign in",
+      description: "Your account has been created and you are signed in.",
+      linkText: "Open my leagues",
+      href: "/dashboard",
+      success: true,
     }
-  : {
-      icon: MailCheck,
-      heading: "Check your email",
-      description: "We've sent a confirmation link to your email address. Click it to activate your account.",
-      linkText: "Back to sign in",
-    };
+  : isAutoConfirmed
+    ? {
+        icon: CircleCheck,
+        heading: "Registration successful",
+        description: "Your account has been created. You can now sign in.",
+        linkText: "Go to sign in",
+        href: "/auth/signin",
+        success: true,
+      }
+    : {
+        icon: MailCheck,
+        heading: "Check your email",
+        description: "We've sent a confirmation link to your email address. Click it to activate your account.",
+        linkText: "Back to sign in",
+        href: "/auth/signin",
+        success: false,
+      };
 const Icon = content.icon;
 ---
 
@@ -29,7 +45,7 @@ const Icon = content.icon;
       aria-hidden="true"
       class:list={cn(
         "flex size-16 items-center justify-center rounded-full border",
-        isAutoConfirmed
+        content.success
           ? "border-success/40 bg-success/10 text-success"
           : "border-primary/40 bg-primary/10 text-primary",
       )}
@@ -39,7 +55,7 @@ const Icon = content.icon;
     <h1 class="text-foreground text-2xl font-bold">{content.heading}</h1>
     <p class="text-muted-foreground">{content.description}</p>
     <a
-      href="/auth/signin"
+      href={content.href}
       class:list={cn(
         buttonVariants({ variant: "outline" }),
         "focus-visible:ring-ring outline-hidden focus-visible:ring-2",

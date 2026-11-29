@@ -14,7 +14,7 @@ interface Props {
   title?: string;
   crumbs?: Crumb[];
   history?: boolean;
-  width?: "sm" | "lg" | "3xl" | "5xl" | "full";
+  width?: "sm" | "lg" | "3xl" | "5xl" | "7xl" | "full";
   center?: boolean;
 }
 
@@ -25,6 +25,7 @@ const widthClass = {
   lg: "max-w-lg",
   "3xl": "max-w-3xl",
   "5xl": "max-w-5xl",
+  "7xl": "max-w-7xl",
 } as const;
 ---
 
@@ -37,7 +38,7 @@ const widthClass = {
   </a>
   <div class="flex min-h-screen flex-col">
     <SiteHeader />
-    {history && <PageNav crumbs={crumbs} />}
+    {history && <PageNav crumbs={crumbs} widthClass={width === "full" ? "max-w-7xl" : widthClass[width]} />}
     <main id="main" class:list={cn("bg-cosmic flex-1", center && "flex flex-col")}>
       {width === "full" ? (
         <slot />
@@ -54,7 +55,7 @@ const widthClass = {
       )}
     </main>
     <footer class="border-border text-muted-foreground border-t">
-      <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 py-6 text-xs sm:flex-row">
+      <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 py-6 text-xs sm:flex-row">
         <p>
           <span class="text-foreground font-semibold">Teamensioning</span> · office leagues, to spec
         </p>

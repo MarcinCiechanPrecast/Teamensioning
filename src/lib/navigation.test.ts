@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { leagueCrumbs, primaryNav, sectionForPath } from "@/lib/navigation";
+import { ariaCurrentFor, leagueCrumbs, primaryNav, sectionForPath } from "@/lib/navigation";
 
 describe("primaryNav", () => {
   it("lists Home, My leagues and New league for a signed-in user", () => {
@@ -77,5 +77,27 @@ describe("leagueCrumbs", () => {
   it("ends at Not found when the league is missing", () => {
     expect(leagueCrumbs(null)).toEqual([{ label: "My leagues", href: "/dashboard" }, { label: "Not found" }]);
     expect(leagueCrumbs(null, "edit")).toEqual([{ label: "My leagues", href: "/dashboard" }, { label: "Not found" }]);
+  });
+});
+
+describe("ariaCurrentFor", () => {
+  const [home, myLeagues, newLeague] = primaryNav(true);
+
+  it("marks the link of the current page as the page", () => {
+    expect(ariaCurrentFor("/dashboard", myLeagues)).toBe("page");
+    expect(ariaCurrentFor("/dashboard/", myLeagues)).toBe("page");
+    expect(ariaCurrentFor("/", home)).toBe("page");
+    expect(ariaCurrentFor("/leagues/new", newLeague)).toBe("page");
+  });
+
+  it("marks the section link of a page inside it as true, not page", () => {
+    expect(ariaCurrentFor("/leagues/abc", myLeagues)).toBe("true");
+    expect(ariaCurrentFor("/leagues/abc/edit", myLeagues)).toBe("true");
+  });
+
+  it("leaves unrelated links unmarked", () => {
+    expect(ariaCurrentFor("/leagues/abc", newLeague)).toBeUndefined();
+    expect(ariaCurrentFor("/leagues/new", myLeagues)).toBeUndefined();
+    expect(ariaCurrentFor("/t/token", home)).toBeUndefined();
   });
 });

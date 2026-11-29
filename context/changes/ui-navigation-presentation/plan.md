@@ -303,6 +303,20 @@ Write the new shell into the project rules and run the browser-level suites.
 
 ---
 
+## Post-implementation adjustments (2026-11-29)
+
+Found during the manual browser pass and the implementation review; recorded here so the next agent does not revert them.
+
+- **Cup pages use `width="7xl"`** (not `5xl`): four ladder columns plus the champion card did not fit in 5xl and forced a sideways scroll on desktop. `AppLayout` gained `7xl`; header and footer columns widened to `max-w-7xl` to stay aligned.
+- **Ladder columns** are `min-w-64 flex-1` with `gap-6` (stubs `-right-3 w-3`), scroll-snap on phones, `motion-safe:scroll-smooth`. Round and champion headings are `h3` (the card title "Bracket" is the `h2`).
+- **`ScoreInput compact`** keeps the small steppers at every breakpoint so the score form fits a ladder column.
+- **`scheme-dark`** on `<html>` so native scrollbars and selects follow the dark theme.
+- **`PageNav widthClass`**: the breadcrumb/history bar uses the page column width so it lines up with the content.
+- **`ariaCurrentFor`** (`src/lib/navigation.ts`, tested): `aria-current="page"` only on the exact page link, `"true"` for the section of a nested page (the breadcrumb owns "page").
+- **confirm-email** picks its copy from the session first: a signed-in user (confirmation off) gets "Open my leagues", not "sign in".
+- **My leagues stat tiles** sit in one row on phones (notes hidden below `sm`).
+- Mobile menu summary label is "Menu" (state comes from the native `<details>` expanded state).
+
 ## References
 
 - `context/archive/` / `context/changes/ui-unify-views/plan.md` — the previous token/shell migration and its test contracts.
@@ -361,9 +375,9 @@ Write the new shell into the project rules and run the browser-level suites.
 
 #### Automated
 
-- [x] 5.1 Lint, check:ui, unit tests, astro check and build pass
-- [x] 5.2 `npm run test:integration` passes
-- [x] 5.3 `npm run test:e2e` passes
+- [x] 5.1 Lint, check:ui, unit tests, astro check and build pass — 22d1bc7
+- [x] 5.2 `npm run test:integration` passes — 22d1bc7
+- [x] 5.3 `npm run test:e2e` passes — 22d1bc7
 
 #### Manual
 

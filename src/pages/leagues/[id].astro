@@ -127,7 +127,7 @@ const sectionTitleClass = "text-foreground flex items-center gap-2 text-lg leadi
 ---
 
 {result ? (
-  <AppLayout title={result.league.name} crumbs={leagueCrumbs(result.league)} width={isCup ? "5xl" : "3xl"}>
+  <AppLayout title={result.league.name} crumbs={leagueCrumbs(result.league)} width={isCup ? "7xl" : "3xl"}>
     <div class="flex flex-col gap-6">
       <LeagueHeader name={result.league.name} format={result.format} meta={meta}>
         <a href={`/leagues/${result.league.id}/edit`} class:list={cn(buttonVariants({ variant: "outline" }), focus)}>

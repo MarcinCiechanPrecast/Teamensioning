@@ -12,15 +12,17 @@ import { cn } from "@/lib/utils";
 
 interface Props {
   crumbs?: Crumb[];
+  /** Max-width class of the page column, so the bar lines up with the content below it. */
+  widthClass?: string;
 }
 
-const { crumbs } = Astro.props;
+const { crumbs, widthClass = "max-w-7xl" } = Astro.props;
 
 const focus = "focus-visible:ring-ring outline-hidden focus-visible:ring-2";
 const historyButton = cn(buttonVariants({ variant: "outline", size: "icon" }), "size-8 rounded-full", focus);
 ---
 
-<div class="mx-auto flex max-w-6xl items-center gap-3 px-4 pt-6">
+<div class:list={cn("mx-auto flex w-full items-center gap-3 px-4 pt-6", widthClass)}>
   <div class="flex shrink-0 items-center gap-1">
     <button type="button" data-history="back" aria-label="Go back" class:list={historyButton}>
       <ArrowLeft aria-hidden="true" />

@@ -32,6 +32,16 @@ export function sectionForPath(pathname: string): NavSection | null {
   return null;
 }
 
+/**
+ * The `aria-current` value of a menu link: "page" only when the link IS the current page, "true" when the
+ * page sits inside its section (a league page under "My leagues", whose breadcrumb owns "page"), else none.
+ */
+export function ariaCurrentFor(pathname: string, item: NavItem): "page" | "true" | undefined {
+  const path = pathname.replace(/\/+$/, "") || "/";
+  if (path === item.href) return "page";
+  return sectionForPath(path) === item.section ? "true" : undefined;
+}
+
 /** Breadcrumbs for the organizer league pages: `My leagues › <league>[ › Edit settings | Delete]`. */
 export function leagueCrumbs(league: { id: string; name: string } | null, page?: "edit" | "delete"): Crumb[] {
   const root: Crumb = { label: MY_LEAGUES.label, href: MY_LEAGUES.href };

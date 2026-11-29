@@ -49,21 +49,24 @@ const matchClass = (round: number) =>
   cn(
     "border-border bg-card text-card-foreground relative rounded-xl border p-3 shadow-sm",
     // Stub to the next round (every round but the last) and from the previous one (every round but the first).
-    round !== lastRound && "after:border-border after:absolute after:top-1/2 after:-right-4 after:w-4 after:border-t",
+    round !== lastRound && "after:border-border after:absolute after:top-1/2 after:-right-3 after:w-3 after:border-t",
     round !== firstRound &&
-      "before:border-border before:absolute before:top-1/2 before:-left-4 before:w-4 before:border-t",
+      "before:border-border before:absolute before:top-1/2 before:-left-3 before:w-3 before:border-t",
   );
 
 const headingClass = "text-foreground text-sm font-semibold tracking-wide uppercase";
 const subheadingClass = "text-muted-foreground mt-0.5 text-xs";
 ---
 
-<section aria-label="Cup bracket" class="overflow-x-auto pb-2">
-  <div class="flex min-w-max gap-8">
+<section
+  aria-label="Cup bracket"
+  class="snap-x snap-mandatory overflow-x-auto motion-safe:scroll-smooth pb-2 sm:snap-none"
+>
+  <div class="flex w-full min-w-max gap-6">
     {view.rounds.map((round) => (
-      <div class="flex w-72 flex-col">
+      <div class="flex min-w-64 flex-1 snap-start flex-col">
         <header class="mb-4">
-          <h2 class:list={headingClass}>{round.label}</h2>
+          <h3 class:list={headingClass}>{round.label}</h3>
           <p class:list={subheadingClass}>
             Round {round.round} · {round.played}/{round.matches.length} played
           </p>
@@ -100,11 +103,11 @@ const subheadingClass = "text-muted-foreground mt-0.5 text-xs";
                   {mode === "enter" && <input type="hidden" name="token" value={token} />}
                   <input type="hidden" name="matchId" value={match.id} />
                   <span class="flex items-center justify-between gap-1">
-                    <ScoreInput name="scoreA" value={match.score?.a} label={`Score of ${slotName(match.a)}`} />
+                    <ScoreInput compact name="scoreA" value={match.score?.a} label={`Score of ${slotName(match.a)}`} />
                     <span aria-hidden="true" class="text-muted-foreground font-semibold">
                       :
                     </span>
-                    <ScoreInput name="scoreB" value={match.score?.b} label={`Score of ${slotName(match.b)}`} />
+                    <ScoreInput compact name="scoreB" value={match.score?.b} label={`Score of ${slotName(match.b)}`} />
                   </span>
                   <button type="submit" class:list={cn(buttonVariants(), "w-full")}>
                     Save
@@ -116,9 +119,9 @@ const subheadingClass = "text-muted-foreground mt-0.5 text-xs";
         </ol>
       </div>
     ))}
-    <div class="flex w-56 flex-col">
+    <div class="flex min-w-52 flex-1 snap-start flex-col">
       <header class="mb-4">
-        <h2 class:list={headingClass}>Champion</h2>
+        <h3 class:list={headingClass}>Champion</h3>
         <p class:list={subheadingClass}>{view.champion ? "Cup decided" : "Awaiting the final"}</p>
       </header>
       <div class="flex flex-1 flex-col justify-around">
