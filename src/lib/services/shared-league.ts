@@ -8,6 +8,21 @@ export function isValidShareToken(token: string | undefined): token is string {
   return token !== undefined && SHARE_TOKEN_PATTERN.test(token);
 }
 
+/** The share-link URL of one player's profile page. */
+export function playerProfilePath(token: string, playerId: string): string {
+  return `/t/${token}/players/${encodeURIComponent(playerId)}`;
+}
+
+/**
+ * Headers of every page under /t/<token>. The token is the only secret: keep the pages out of search indexes and
+ * never leak the URL via Referer. "same-origin", not "no-referrer": no-referrer makes browsers send `Origin: null`
+ * on the score form POST, which Astro's CSRF origin check rejects. Cross-origin requests still get no Referer.
+ */
+export function setSharePageHeaders(headers: Headers): void {
+  headers.set("X-Robots-Tag", "noindex");
+  headers.set("Referrer-Policy", "same-origin");
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }

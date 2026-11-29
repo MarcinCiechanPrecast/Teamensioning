@@ -10,17 +10,19 @@ import { cn } from "@/lib/utils";
 
 interface Props {
   message: string;
+  /** The heading; "League not found" unless a page names something else. */
+  title?: string;
   backToLeagues?: boolean;
 }
 
-const { message, backToLeagues = false } = Astro.props;
+const { message, title = "League not found", backToLeagues = false } = Astro.props;
 ---
 
 <Card className="w-full max-w-sm items-center gap-4 px-6 text-center">
   <span class="bg-muted text-muted-foreground flex size-12 items-center justify-center rounded-full">
     <SearchX className="size-6" aria-hidden="true" />
   </span>
-  <h1 class="text-foreground text-2xl font-bold">League not found</h1>
+  <h1 class="text-foreground text-2xl font-bold">{title}</h1>
   <p class="text-muted-foreground text-sm">{message}</p>
   {backToLeagues && (
     <a

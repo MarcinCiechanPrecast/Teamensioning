@@ -28,7 +28,10 @@ export type TournamentDTO = Pick<
 >;
 
 /** A player within a league. */
-export type PlayerDTO = Pick<Tables<"players">, "id" | "name">;
+export type PlayerDTO = Pick<Tables<"players">, "id" | "name"> & {
+  /** 1-based group number in the group-stage format; absent otherwise. */
+  group?: number | null;
+};
 
 /** A scheduled match with its 1-based display position and both players resolved. */
 export interface FixtureDTO {
@@ -40,8 +43,8 @@ export interface FixtureDTO {
   score: { a: number; b: number } | null;
 }
 
-/** The two tournament formats. */
-export type TournamentFormat = "league" | "cup";
+/** The tournament formats: round-robin league, single-elimination cup, group stage followed by a knockout. */
+export type TournamentFormat = "league" | "cup" | "groups";
 
 /**
  * One cup match as stored: either slot can be null (TBD) until the winner of the feeding match
