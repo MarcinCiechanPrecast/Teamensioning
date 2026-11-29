@@ -1,5 +1,5 @@
 ---
-import { CopyPlus, Link2, Pencil, Trash2 } from "lucide-react";
+import { CopyPlus, Link2, Pencil, RefreshCw, Trash2 } from "lucide-react";
 import AppLayout from "@/layouts/AppLayout.astro";
 import Bracket from "@/components/cup/Bracket.astro";
 import CopyLinkField from "@/components/leagues/CopyLinkField";
@@ -14,6 +14,12 @@ import { buildBracketView } from "@/lib/services/bracket-view";
 import { createClient } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { CORRECTION_ERROR_MESSAGES, isCorrectionErrorCode } from "@/lib/services/score-correction";
+import {
+  LINK_RESET_MESSAGE,
+  LINK_RESET_NOTICE,
+  SHARE_LINK_ERROR_MESSAGES,
+  isShareLinkErrorCode,
+} from "@/lib/services/share-link";
 import type { CupMatchDTO, FixtureDTO, PlayerDTO, TournamentDTO, TournamentFormat } from "@/types";
 
 // PostgREST answers a malformed uuid with 22P02; to the organizer that is simply "not found".
@@ -115,6 +121,9 @@ if (!result) {
 const errorCode = Astro.url.searchParams.get("error");
 const errorMessage = isCorrectionErrorCode(errorCode) ? CORRECTION_ERROR_MESSAGES[errorCode] : null;
 const notice = Astro.url.searchParams.get("notice") === "score-updated" ? "Score updated." : null;
+// Share-link messages render in the share card; the codes never overlap with the correction ones above.
+const linkError = isShareLinkErrorCode(errorCode) ? SHARE_LINK_ERROR_MESSAGES[errorCode] : null;
+const linkNotice = Astro.url.searchParams.get("notice") === LINK_RESET_NOTICE ? LINK_RESET_MESSAGE : null;
 
 // "<n> matches" renders exactly once on the page (E2E looks it up page-wide).
 const meta = result
@@ -170,8 +179,38 @@ const sectionTitleClass = "text-foreground flex items-center gap-2 text-lg leadi
           </h2>
           <CardDescription>Players use this link to enter scores. No account needed.</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="flex flex-col gap-4">
+          {linkError && (
+            <Alert variant="destructive">
+              <AlertDescription>{linkError}</AlertDescription>
+            </Alert>
+          )}
+          {linkNotice && (
+            <Alert variant="success" role="status">
+              <AlertDescription>{linkNotice}</AlertDescription>
+            </Alert>
+          )}
           <CopyLinkField url={`${Astro.url.origin}/t/${result.shareToken}`} client:load />
+          <details class="group text-sm">
+            <summary
+              class:list={cn("text-muted-foreground hover:text-foreground w-fit cursor-pointer rounded-sm", focus)}
+            >
+              Link leaked? Reset it
+            </summary>
+            <form
+              method="POST"
+              action={`/api/leagues/${result.league.id}/share-link`}
+              class="border-border mt-3 flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <p class="text-muted-foreground">
+                A new link replaces this one. Anyone using the old link loses access, scores stay as they are.
+              </p>
+              <button type="submit" class:list={cn(buttonVariants({ variant: "destructive" }), "shrink-0", focus)}>
+                <RefreshCw className="size-4" aria-hidden="true" />
+                Reset link
+              </button>
+            </form>
+          </details>
         </CardContent>
       </Card>
 

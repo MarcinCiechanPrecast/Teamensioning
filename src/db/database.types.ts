@@ -208,6 +208,7 @@ export type Database = {
         Returns: string
       }
       get_shared_league: { Args: { p_token: string }; Returns: Json }
+      rotate_share_token: { Args: { p_tournament_id: string }; Returns: Json }
       submit_match_score: {
         Args: {
           p_match_id: string
