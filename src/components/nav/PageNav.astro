@@ -1,0 +1,87 @@
+---
+/**
+ * Breadcrumb and history bar under the top menu: back/forward buttons that step through the
+ * browser history, then the breadcrumbs (the last crumb is the current page). The buttons are
+ * disabled from the Navigation API when the browser has it; otherwise back is disabled on a
+ * fresh tab and forward stays enabled.
+ */
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import type { Crumb } from "@/lib/navigation";
+import { cn } from "@/lib/utils";
+
+interface Props {
+  crumbs?: Crumb[];
+}
+
+const { crumbs } = Astro.props;
+
+const focus = "focus-visible:ring-ring outline-hidden focus-visible:ring-2";
+const historyButton = cn(buttonVariants({ variant: "outline", size: "icon" }), "size-8 rounded-full", focus);
+---
+
+<div class="mx-auto flex max-w-6xl items-center gap-3 px-4 pt-6">
+  <div class="flex shrink-0 items-center gap-1">
+    <button type="button" data-history="back" aria-label="Go back" class:list={historyButton}>
+      <ArrowLeft aria-hidden="true" />
+    </button>
+    <button type="button" data-history="forward" aria-label="Go forward" class:list={historyButton}>
+      <ArrowRight aria-hidden="true" />
+    </button>
+  </div>
+  {crumbs && crumbs.length > 0 && (
+    <nav aria-label="Breadcrumb" class="min-w-0">
+      <ol class="text-muted-foreground flex flex-wrap items-center gap-1.5 text-sm">
+        {crumbs.map((crumb, index) => (
+          <li class="flex min-w-0 items-center gap-1.5">
+            {index > 0 && (
+              <span aria-hidden="true" class="text-muted-foreground/60 select-none">
+                ›
+              </span>
+            )}
+            {crumb.href && index < crumbs.length - 1 ? (
+              <a
+                href={crumb.href}
+                class:list={cn("hover:text-foreground truncate rounded-sm transition-colors", focus)}
+              >
+                {crumb.label}
+              </a>
+            ) : (
+              <span aria-current="page" class="text-foreground truncate font-medium">
+                {crumb.label}
+              </span>
+            )}
+          </li>
+        ))}
+      </ol>
+    </nav>
+  )}
+</div>
+
+<script>
+  type NavigationLike = {
+    canGoBack: boolean;
+    canGoForward: boolean;
+    addEventListener(type: "currententrychange", listener: () => void): void;
+  };
+
+  const back = document.querySelectorAll<HTMLButtonElement>('[data-history="back"]');
+  const forward = document.querySelectorAll<HTMLButtonElement>('[data-history="forward"]');
+
+  back.forEach((button) => button.addEventListener("click", () => history.back()));
+  forward.forEach((button) => button.addEventListener("click", () => history.forward()));
+
+  const navigation = (window as Window & { navigation?: NavigationLike }).navigation;
+
+  function sync() {
+    const canGoBack = navigation ? navigation.canGoBack : history.length > 1;
+    const canGoForward = navigation ? navigation.canGoForward : true;
+    back.forEach((button) => (button.disabled = !canGoBack));
+    forward.forEach((button) => (button.disabled = !canGoForward));
+  }
+
+  sync();
+  navigation?.addEventListener("currententrychange", sync);
+  // A page restored from the back/forward cache keeps its old button state.
+  window.addEventListener("pageshow", sync);
+</script>

@@ -1,0 +1,136 @@
+---
+/**
+ * The sticky top menu on every page: brand, section links (the current one marked with
+ * `aria-current="page"`) and the auth actions. Below `md` the links collapse into a `<details>`
+ * menu, so it works without JavaScript. Icons are lucide-react rendered statically (no island).
+ */
+import { LogOut, Menu, X } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { primaryNav, sectionForPath } from "@/lib/navigation";
+import { cn } from "@/lib/utils";
+
+const { user } = Astro.locals;
+const items = primaryNav(Boolean(user));
+const active = sectionForPath(Astro.url.pathname);
+
+const focus = "focus-visible:ring-ring outline-hidden focus-visible:ring-2";
+const navLink = (current: boolean) =>
+  cn(
+    "rounded-md px-3 py-2 text-sm font-medium transition-colors",
+    current ? "text-foreground bg-accent" : "text-muted-foreground hover:text-foreground hover:bg-accent/50",
+    focus,
+  );
+---
+
+<header class="border-border bg-background/80 sticky top-0 z-40 border-b backdrop-blur">
+  <div class="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4">
+    <a
+      href="/"
+      aria-label="Teamensioning home"
+      class:list={cn("group flex shrink-0 items-center gap-2 rounded-md", focus)}
+    >
+      <span
+        aria-hidden="true"
+        class="bg-primary text-primary-foreground flex size-8 items-center justify-center rounded-lg font-mono text-sm font-bold shadow-sm transition-transform group-hover:-rotate-6 motion-reduce:transition-none motion-reduce:group-hover:rotate-0"
+      >
+        T
+      </span>
+      <span class="text-foreground text-lg font-semibold tracking-tight">Teamensioning</span>
+    </a>
+
+    <nav aria-label="Main" class="hidden md:flex">
+      <ul class="flex items-center gap-1">
+        {items.map((item) => (
+          <li>
+            <a
+              href={item.href}
+              aria-current={item.section === active ? "page" : undefined}
+              class:list={navLink(item.section === active)}
+            >
+              {item.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    <div class="ml-auto hidden items-center gap-3 md:flex">
+      {user ? (
+        <>
+          <span class="text-muted-foreground hidden max-w-56 truncate text-sm lg:inline">{user.email}</span>
+          <form method="POST" action="/api/auth/signout">
+            <button type="submit" class:list={cn(buttonVariants({ variant: "outline", size: "sm" }), focus)}>
+              <LogOut aria-hidden="true" />
+              Sign out
+            </button>
+          </form>
+        </>
+      ) : (
+        <>
+          <a href="/auth/signin" class:list={cn(buttonVariants({ variant: "ghost", size: "sm" }), focus)}>
+            Sign in
+          </a>
+          <a href="/auth/signup" class:list={cn(buttonVariants({ size: "sm" }), focus)}>
+            Get started
+          </a>
+        </>
+      )}
+    </div>
+
+    <details class="group relative ml-auto md:hidden">
+      <summary
+        aria-label="Open menu"
+        class:list={cn(
+          buttonVariants({ variant: "outline", size: "icon" }),
+          "cursor-pointer list-none [&::-webkit-details-marker]:hidden",
+          focus,
+        )}
+      >
+        <Menu aria-hidden="true" className="group-open:hidden" />
+        <X aria-hidden="true" className="hidden group-open:block" />
+      </summary>
+      <div class="border-border bg-popover text-popover-foreground absolute top-full right-0 mt-2 flex w-64 flex-col gap-2 rounded-xl border p-3 shadow-lg">
+        <nav aria-label="Main (mobile)">
+          <ul class="flex flex-col gap-1">
+            {items.map((item) => (
+              <li>
+                <a
+                  href={item.href}
+                  aria-current={item.section === active ? "page" : undefined}
+                  class:list={cn(navLink(item.section === active), "block")}
+                >
+                  {item.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div class="border-border flex flex-col gap-2 border-t pt-3">
+          {user ? (
+            <>
+              <span class="text-muted-foreground truncate px-3 text-sm">{user.email}</span>
+              <form method="POST" action="/api/auth/signout">
+                <button
+                  type="submit"
+                  class:list={cn(buttonVariants({ variant: "outline", size: "sm" }), "w-full", focus)}
+                >
+                  <LogOut aria-hidden="true" />
+                  Sign out
+                </button>
+              </form>
+            </>
+          ) : (
+            <>
+              <a href="/auth/signin" class:list={cn(buttonVariants({ variant: "ghost", size: "sm" }), "w-full", focus)}>
+                Sign in
+              </a>
+              <a href="/auth/signup" class:list={cn(buttonVariants({ size: "sm" }), "w-full", focus)}>
+                Get started
+              </a>
+            </>
+          )}
+        </div>
+      </div>
+    </details>
+  </div>
+</header>

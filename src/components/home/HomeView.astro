@@ -8,7 +8,6 @@
  * Motion is a staggered fade-up plus the dimension line drawing itself, all behind `motion-safe:`
  * so `prefers-reduced-motion` users get the static page.
  */
-import Topbar from "@/components/Topbar.astro";
 import DimensionLine from "@/components/home/DimensionLine.astro";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -21,7 +20,7 @@ interface Props {
 const { signedIn } = Astro.props;
 
 const primary = signedIn
-  ? { href: "/dashboard", label: "Go to dashboard" }
+  ? { href: "/dashboard", label: "Open my leagues" }
   : { href: "/auth/signup", label: "Create your league — free" };
 const secondary = signedIn
   ? { href: "/leagues/new", label: "Create league" }
@@ -59,8 +58,6 @@ const stagger = [
   <div class="bg-primary/20 pointer-events-none absolute top-24 -left-24 size-80 rounded-full blur-3xl motion-safe:animate-pulse"></div>
 
   <div class="relative z-10 mx-auto flex max-w-5xl flex-col gap-20 p-4 pb-24 sm:p-8 sm:pb-32">
-    <Topbar />
-
     <section aria-labelledby="hero-heading" class="flex flex-col items-center gap-8 pt-8 text-center sm:pt-16">
       <p class:list={cn("text-muted-foreground font-mono text-xs tracking-widest uppercase", reveal)}>
         Team <span class="text-primary">+</span> Dimensioning
