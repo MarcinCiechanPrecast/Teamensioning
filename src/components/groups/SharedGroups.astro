@@ -1,0 +1,79 @@
+---
+/**
+ * The link holder's view of a group-stage tournament: the knockout ladder (scores entered here once the organizer
+ * has drawn it), then one card per group with its table and the group matches still to play, by matchday.
+ * Page messages render in the page itself, so this view adds no alert or status.
+ */
+import Bracket from "@/components/cup/Bracket.astro";
+import ShareFixtureList from "@/components/share/ShareFixtureList.astro";
+import StandingsTable from "@/components/share/StandingsTable.astro";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
+import { buildBracketView } from "@/lib/services/bracket-view";
+import { isKnockoutDrawn, knockoutPlaceholders, type GroupView } from "@/lib/services/group-stage";
+import { currentMatchday, groupIntoMatchdays } from "@/lib/services/matchdays";
+import { playerProfilePath } from "@/lib/services/shared-league";
+import type { CupMatchDTO } from "@/types";
+
+interface Props {
+  token: string;
+  groups: GroupView[];
+  knockout: CupMatchDTO[];
+  settings: { count: number; advance: number };
+}
+
+const { token, groups, knockout, settings } = Astro.props;
+
+const drawn = isKnockoutDrawn(knockout);
+const bracketView = buildBracketView(knockout);
+const placeholders = knockoutPlaceholders(settings.count, settings.advance, knockout);
+const profileHref = (playerId: string) => playerProfilePath(token, playerId);
+const titleClass = "text-foreground text-lg leading-none font-semibold";
+---
+
+<div class="flex flex-col gap-6">
+  <Card className="gap-4">
+    <CardHeader>
+      <h2 class:list={titleClass}>Knockout</h2>
+      <CardDescription>
+        {drawn
+          ? "Enter the score of a ready match. The winner moves on to the next round."
+          : `The organizer draws the knockout once every group match has a score. The top ${settings.advance} of each group go through.`}
+      </CardDescription>
+    </CardHeader>
+    <CardContent>
+      <Bracket view={bracketView} mode="enter" action="/api/scores" token={token} placeholders={placeholders} />
+    </CardContent>
+  </Card>
+
+  <div class="grid gap-6 lg:grid-cols-2">
+    {groups.map((group) => {
+      const toPlay = group.fixtures.filter((fixture) => fixture.score === null);
+      const current = currentMatchday(groupIntoMatchdays(group.fixtures, group.players.length, group.positionOffset));
+      return (
+        <Card className="gap-4">
+          <CardContent className="flex flex-col gap-4">
+            <div class="overflow-x-auto">
+              <StandingsTable
+                standings={group.standings}
+                caption={group.label}
+                qualifyUpTo={settings.advance}
+                profileHref={profileHref}
+              />
+            </div>
+            {toPlay.length > 0 ? (
+              <ShareFixtureList
+                token={token}
+                fixtures={toPlay}
+                playerCount={group.players.length}
+                positionOffset={group.positionOffset}
+                current={current}
+              />
+            ) : (
+              <p class="text-muted-foreground text-sm">Every match in this group has a score.</p>
+            )}
+          </CardContent>
+        </Card>
+      );
+    })}
+  </div>
+</div>

@@ -446,7 +446,7 @@ describe("cup bracket at the database (risks #8, #9)", () => {
       expect(shared.league.format).toBe("cup");
       expect(Object.keys(shared.league)).not.toEqual(expect.arrayContaining(["owner_id"]));
       expect(Object.keys(shared.league).sort()).toEqual(
-        ["format", "name", "points_draw", "points_loss", "points_win"].sort(),
+        ["format", "group_advance", "group_count", "name", "points_draw", "points_loss", "points_win"].sort(),
       );
       const raw = JSON.stringify(data);
       expect(raw).not.toContain("owner_id");

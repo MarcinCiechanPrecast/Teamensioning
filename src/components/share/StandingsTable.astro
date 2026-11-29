@@ -1,0 +1,70 @@
+---
+/**
+ * A standings table (league or one group). Each player's row header links to their profile on the share link
+ * when `profileHref` is given; the link text is the name alone, so the row header's accessible name stays the name.
+ */
+import { cn } from "@/lib/utils";
+import type { StandingDTO } from "@/types";
+
+interface Props {
+  standings: StandingDTO[];
+  caption: string;
+  /** Builds the profile URL of a player; no links when omitted. */
+  profileHref?: (playerId: string) => string;
+  /** Rows ranked at or above this place are marked as qualifying (group stage). */
+  qualifyUpTo?: number;
+}
+
+const { standings, caption, profileHref, qualifyUpTo } = Astro.props;
+const titleClass = "text-foreground text-lg leading-none font-semibold";
+const linkClass = "text-primary focus-visible:ring-ring rounded-sm outline-hidden hover:underline focus-visible:ring-2";
+---
+
+<table class="w-full text-sm">
+  <caption class:list={cn(titleClass, "pb-4 text-left")}>{caption}</caption>
+  <thead>
+    <tr class="border-border text-muted-foreground border-b text-xs tracking-wide uppercase">
+      <th scope="col" class="py-2 pr-2 text-left font-medium">
+        Rank
+      </th>
+      <th scope="col" class="py-2 pr-2 text-left font-medium">
+        Player
+      </th>
+      {["P", "W", "D", "L", "GF", "GA", "GD", "Pts"].map((heading) => (
+        <th scope="col" class="px-1 py-2 text-right font-medium">
+          {heading}
+        </th>
+      ))}
+    </tr>
+  </thead>
+  <tbody class="tabular-nums">
+    {standings.map((row, index) => (
+      <tr
+        class:list={cn(
+          "border-border border-b last:border-b-0",
+          row.rank === 1 ? "text-primary font-semibold" : "text-foreground",
+          qualifyUpTo !== undefined && index < qualifyUpTo && "bg-primary/5",
+        )}
+      >
+        <td class="py-2 pr-2">{row.rank}</td>
+        <th scope="row" class="py-2 pr-2 text-left font-medium break-words">
+          {profileHref ? (
+            <a href={profileHref(row.player.id)} class:list={linkClass}>
+              {row.player.name}
+            </a>
+          ) : (
+            row.player.name
+          )}
+        </th>
+        <td class="px-1 py-2 text-right">{row.played}</td>
+        <td class="px-1 py-2 text-right">{row.won}</td>
+        <td class="px-1 py-2 text-right">{row.drawn}</td>
+        <td class="px-1 py-2 text-right">{row.lost}</td>
+        <td class="px-1 py-2 text-right">{row.goalsFor}</td>
+        <td class="px-1 py-2 text-right">{row.goalsAgainst}</td>
+        <td class="px-1 py-2 text-right">{row.goalDifference > 0 ? `+${row.goalDifference}` : row.goalDifference}</td>
+        <td class="px-1 py-2 text-right font-semibold">{row.points}</td>
+      </tr>
+    ))}
+  </tbody>
+</table>

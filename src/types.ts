@@ -28,7 +28,10 @@ export type TournamentDTO = Pick<
 >;
 
 /** A player within a league. */
-export type PlayerDTO = Pick<Tables<"players">, "id" | "name">;
+export type PlayerDTO = Pick<Tables<"players">, "id" | "name"> & {
+  /** 1-based group number in the group-stage format; absent otherwise. */
+  group?: number | null;
+};
 
 /** A scheduled match with its 1-based display position and both players resolved. */
 export interface FixtureDTO {
@@ -40,8 +43,8 @@ export interface FixtureDTO {
   score: { a: number; b: number } | null;
 }
 
-/** The two tournament formats. */
-export type TournamentFormat = "league" | "cup";
+/** The tournament formats: round-robin league, single-elimination cup, group stage followed by a knockout. */
+export type TournamentFormat = "league" | "cup" | "groups";
 
 /**
  * One cup match as stored: either slot can be null (TBD) until the winner of the feeding match
@@ -65,10 +68,15 @@ export interface SharedLeagueDTO {
   /** Payloads without a format are leagues. */
   format: TournamentFormat;
   players: PlayerDTO[];
-  /** Matches with both players known. For a cup, use `cupMatches` instead: it keeps open slots. */
+  /**
+   * Matches with both players known. For a cup, use `cupMatches` instead: it keeps open slots. For the group format
+   * these are the group matches only (the knockout is in `cupMatches`).
+   */
   fixtures: FixtureDTO[];
-  /** Cup only: every match of the bracket, open slots included. */
+  /** Cup: every match of the bracket. Group format: every knockout match. Open slots included. */
   cupMatches?: CupMatchDTO[];
+  /** Group format only: how many groups and how many players of each go through to the knockout. */
+  groupSettings?: { count: number; advance: number };
 }
 
 /** One leaderboard row: a player's record over the played matches of a league. */

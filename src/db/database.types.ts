@@ -98,16 +98,19 @@ export type Database = {
       }
       players: {
         Row: {
+          group_no: number | null
           id: string
           name: string
           tournament_id: string
         }
         Insert: {
+          group_no?: number | null
           id?: string
           name: string
           tournament_id: string
         }
         Update: {
+          group_no?: number | null
           id?: string
           name?: string
           tournament_id?: string
@@ -155,6 +158,8 @@ export type Database = {
         Row: {
           created_at: string
           format: string
+          group_advance: number | null
+          group_count: number | null
           id: string
           name: string
           owner_id: string
@@ -166,6 +171,8 @@ export type Database = {
         Insert: {
           created_at?: string
           format?: string
+          group_advance?: number | null
+          group_count?: number | null
           id?: string
           name: string
           owner_id?: string
@@ -177,6 +184,8 @@ export type Database = {
         Update: {
           created_at?: string
           format?: string
+          group_advance?: number | null
+          group_count?: number | null
           id?: string
           name?: string
           owner_id?: string
@@ -196,6 +205,21 @@ export type Database = {
         Args: { p_bracket: Json; p_name: string; p_players: string[] }
         Returns: string
       }
+      create_groups: {
+        Args: {
+          p_bracket: Json
+          p_fixtures: Json
+          p_group_advance: number
+          p_group_count: number
+          p_groups: number[]
+          p_name: string
+          p_players: string[]
+          p_points_draw: number
+          p_points_loss: number
+          p_points_win: number
+        }
+        Returns: string
+      }
       create_league: {
         Args: {
           p_fixtures: Json
@@ -208,6 +232,11 @@ export type Database = {
         Returns: string
       }
       get_shared_league: { Args: { p_token: string }; Returns: Json }
+      rotate_share_token: { Args: { p_tournament_id: string }; Returns: Json }
+      seed_knockout: {
+        Args: { p_slots: Json; p_tournament_id: string }
+        Returns: Json
+      }
       submit_match_score: {
         Args: {
           p_match_id: string

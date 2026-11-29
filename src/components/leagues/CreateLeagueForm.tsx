@@ -8,8 +8,23 @@ import { usePlayerList } from "@/components/hooks/usePlayerList";
 import { createTournamentSchema } from "@/lib/validation/league";
 import type { TournamentFormat } from "@/types";
 
+/** Values a new season starts from (a cloned tournament). */
+export interface CreateFormInitial {
+  format: TournamentFormat;
+  name: string;
+  pointsWin: number;
+  pointsDraw: number;
+  pointsLoss: number;
+  /** Player names in entry (seed) order. */
+  players: string[];
+  /** Group format only. */
+  groupCount?: number;
+  groupAdvance?: number;
+}
+
 interface Props {
   serverError?: string | null;
+  initial?: CreateFormInitial | null;
 }
 
 type FieldName = "name" | "pointsWin" | "pointsDraw" | "pointsLoss";
@@ -23,7 +38,64 @@ interface FormErrors {
 const FORMAT_OPTIONS: { value: TournamentFormat; label: string }[] = [
   { value: "league", label: "League" },
   { value: "cup", label: "Cup" },
+  { value: "groups", label: "Groups + knockout" },
 ];
+
+const GROUP_COUNT_OPTIONS = [
+  { value: "2", label: "2 groups" },
+  { value: "4", label: "4 groups" },
+];
+
+const GROUP_ADVANCE_OPTIONS = [
+  { value: "1", label: "Group winners" },
+  { value: "2", label: "Top 2 of each group" },
+];
+
+const NAME_LABEL: Record<TournamentFormat, string> = {
+  league: "League name",
+  cup: "Cup name",
+  groups: "Tournament name",
+};
+
+const SUBMIT_LABEL: Record<TournamentFormat, [string, string]> = {
+  league: ["Create league", "Creating league..."],
+  cup: ["Create cup", "Creating cup..."],
+  groups: ["Create tournament", "Creating tournament..."],
+};
+
+interface RadioGroupProps {
+  legend: string;
+  name: string;
+  value: string;
+  options: readonly { value: string; label: string }[];
+  onChange: (value: string) => void;
+}
+
+/** A row of native radios (submitted as-is by the form) under a legend. */
+function RadioGroup({ legend, name, value, options, onChange }: RadioGroupProps) {
+  return (
+    <fieldset className="space-y-2">
+      <legend className="text-foreground mb-1 block text-sm">{legend}</legend>
+      <div className="flex flex-wrap gap-x-6 gap-y-2">
+        {options.map((option) => (
+          <label key={option.value} className="text-foreground flex items-center gap-2 text-sm">
+            <input
+              type="radio"
+              name={name}
+              value={option.value}
+              checked={value === option.value}
+              onChange={() => {
+                onChange(option.value);
+              }}
+              className="accent-primary focus-visible:ring-ring size-4 outline-hidden focus-visible:ring-2"
+            />
+            {option.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
 
 const NO_ERRORS: FormErrors = { fields: {}, rows: {} };
 const FIELD_NAMES = new Set<PropertyKey>(["name", "pointsWin", "pointsDraw", "pointsLoss"]);
@@ -32,13 +104,17 @@ function isFieldName(key: PropertyKey | undefined): key is FieldName {
   return key !== undefined && FIELD_NAMES.has(key);
 }
 
-export default function CreateLeagueForm({ serverError }: Props) {
-  const [format, setFormat] = useState<TournamentFormat>("league");
-  const [name, setName] = useState("");
-  const [pointsWin, setPointsWin] = useState("3");
-  const [pointsDraw, setPointsDraw] = useState("1");
-  const [pointsLoss, setPointsLoss] = useState("0");
-  const players = usePlayerList();
+export default function CreateLeagueForm({ serverError, initial = null }: Props) {
+  const [format, setFormat] = useState<TournamentFormat>(initial?.format ?? "league");
+  const [name, setName] = useState(initial?.name ?? "");
+  // A cup stores 0/0/0 points; a league cloned from it still starts from the usual 3/1/0.
+  const clonedPoints = initial && initial.format !== "cup" ? initial : null;
+  const [pointsWin, setPointsWin] = useState(String(clonedPoints?.pointsWin ?? 3));
+  const [pointsDraw, setPointsDraw] = useState(String(clonedPoints?.pointsDraw ?? 1));
+  const [pointsLoss, setPointsLoss] = useState(String(clonedPoints?.pointsLoss ?? 0));
+  const players = usePlayerList(initial?.players);
+  const [groupCount, setGroupCount] = useState(String(initial?.groupCount ?? 2));
+  const [groupAdvance, setGroupAdvance] = useState(String(initial?.groupAdvance ?? 2));
   const [errors, setErrors] = useState<FormErrors>(NO_ERRORS);
 
   function validate() {
@@ -50,6 +126,8 @@ export default function CreateLeagueForm({ serverError }: Props) {
       pointsWin,
       pointsDraw,
       pointsLoss,
+      groupCount,
+      groupAdvance,
       players: filledRows.map((row) => row.value),
     });
 
@@ -94,31 +172,21 @@ export default function CreateLeagueForm({ serverError }: Props) {
 
   return (
     <form method="POST" action="/api/leagues" className="space-y-4" onSubmit={handleSubmit} noValidate>
-      <fieldset className="space-y-2">
-        <legend className="text-foreground mb-1 block text-sm">Format</legend>
-        <div className="flex gap-6">
-          {FORMAT_OPTIONS.map((option) => (
-            <label key={option.value} className="text-foreground flex items-center gap-2 text-sm">
-              <input
-                type="radio"
-                name="format"
-                value={option.value}
-                checked={format === option.value}
-                onChange={() => {
-                  setFormat(option.value);
-                  setErrors(NO_ERRORS);
-                }}
-                className="accent-primary focus-visible:ring-ring size-4 outline-hidden focus-visible:ring-2"
-              />
-              {option.label}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <RadioGroup
+        legend="Format"
+        name="format"
+        value={format}
+        options={FORMAT_OPTIONS}
+        onChange={(value) => {
+          const next = FORMAT_OPTIONS.find((option) => option.value === value);
+          if (next) setFormat(next.value);
+          setErrors(NO_ERRORS);
+        }}
+      />
 
       <FormField
         id="name"
-        label={format === "cup" ? "Cup name" : "League name"}
+        label={NAME_LABEL[format]}
         value={name}
         onChange={(v) => {
           setName(v);
@@ -129,7 +197,34 @@ export default function CreateLeagueForm({ serverError }: Props) {
         icon={<Trophy className="size-4" />}
       />
 
-      {format === "league" && (
+      {format === "groups" && (
+        <div className="border-border bg-muted/50 space-y-4 rounded-lg border p-4">
+          <RadioGroup
+            legend="Groups"
+            name="groupCount"
+            value={groupCount}
+            options={GROUP_COUNT_OPTIONS}
+            onChange={(value) => {
+              setGroupCount(value);
+              setErrors((prev) => ({ ...prev, list: undefined }));
+            }}
+          />
+          <RadioGroup
+            legend="Through to the knockout"
+            name="groupAdvance"
+            value={groupAdvance}
+            options={GROUP_ADVANCE_OPTIONS}
+            onChange={setGroupAdvance}
+          />
+          <p className="text-muted-foreground text-xs">
+            Players are dealt into groups in the order you enter them (1st to group A, 2nd to B, then back), so list
+            your strongest first. Every group needs at least 3 players. Level players are split by goal difference,
+            goals scored, then name.
+          </p>
+        </div>
+      )}
+
+      {format !== "cup" && (
         <div className="grid grid-cols-3 gap-3">
           <FormField
             id="pointsWin"
@@ -189,11 +284,8 @@ export default function CreateLeagueForm({ serverError }: Props) {
 
       <ServerError message={serverError} />
 
-      <SubmitButton
-        pendingText={format === "cup" ? "Creating cup..." : "Creating league..."}
-        icon={<Trophy className="size-4" />}
-      >
-        {format === "cup" ? "Create cup" : "Create league"}
+      <SubmitButton pendingText={SUBMIT_LABEL[format][1]} icon={<Trophy className="size-4" />}>
+        {SUBMIT_LABEL[format][0]}
       </SubmitButton>
     </form>
   );

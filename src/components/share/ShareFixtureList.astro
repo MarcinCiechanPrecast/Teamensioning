@@ -1,0 +1,58 @@
+---
+/**
+ * The unplayed fixtures a link holder can enter a score for, grouped into matchdays. Each row is a form posting
+ * to the anonymous score endpoint. Matchday blocks are `section`s, not list items, so one fixture is one `li`.
+ */
+import ScoreInput from "@/components/ScoreInput.astro";
+import MatchdayHeading from "@/components/leagues/MatchdayHeading.astro";
+import { buttonVariants } from "@/components/ui/button";
+import { groupIntoMatchdays } from "@/lib/services/matchdays";
+import type { FixtureDTO } from "@/types";
+
+interface Props {
+  token: string;
+  /** The fixtures to show (already filtered to unplayed ones). */
+  fixtures: FixtureDTO[];
+  /** Players in the league (or group): sets how many fixtures make a matchday. */
+  playerCount: number;
+  /** Stored position before the first fixture of this round robin (a group after earlier groups). */
+  positionOffset?: number;
+  /** The league's current matchday (computed over every fixture, not just the visible ones). */
+  current: number | null;
+}
+
+const { token, fixtures, playerCount, positionOffset = 0, current } = Astro.props;
+const matchdays = groupIntoMatchdays(fixtures, playerCount, positionOffset);
+const rowClass = "border-border bg-card text-card-foreground rounded-lg border px-4 py-2";
+---
+
+<div class="flex flex-col gap-4">
+  {matchdays.map((matchday) => (
+    <section class="flex flex-col gap-2">
+      {matchday.number !== null && <MatchdayHeading number={matchday.number} current={matchday.number === current} />}
+      <ol class="flex flex-col gap-2">
+        {matchday.fixtures.map((fixture) => (
+          <li class:list={rowClass}>
+            <form method="POST" action="/api/scores" class="flex flex-wrap items-center gap-2">
+              <input type="hidden" name="token" value={token} />
+              <input type="hidden" name="matchId" value={fixture.id} />
+              <span class="min-w-0 basis-full break-words sm:flex-1">
+                {fixture.position}. {fixture.playerA.name} vs {fixture.playerB.name}
+              </span>
+              <span class="flex shrink-0 items-center gap-2">
+                <ScoreInput name="scoreA" label={`Score of ${fixture.playerA.name}`} />
+                <span aria-hidden="true" class="text-muted-foreground font-semibold">
+                  :
+                </span>
+                <ScoreInput name="scoreB" label={`Score of ${fixture.playerB.name}`} />
+              </span>
+              <button type="submit" class:list={buttonVariants({ variant: "outline", size: "lg" })}>
+                Save
+              </button>
+            </form>
+          </li>
+        ))}
+      </ol>
+    </section>
+  ))}
+</div>

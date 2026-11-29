@@ -3,12 +3,12 @@ project: Teamensioning
 version: 1
 status: draft
 created: 2026-10-16
-updated: 2026-11-13
+updated: 2026-11-29
 prd_version: 3
 main_goal: speed
 top_blocker: time
-milestone_id: cup-format
-milestone_seq: 2
+milestone_id: tournament-features
+milestone_seq: 3
 milestone_status: done
 ---
 
@@ -20,12 +20,12 @@ milestone_status: done
 
 ## Milestone
 
-**M-2: Cup format** — Status: done
+**M-3: Tournament features** — Status: done
 
-- **Intent:** An organizer can run a single-elimination cup next to the league: pick the format, create it with 3 to 20 players, share the link, let players report scores, and watch the bracket to a champion.
-- **Source materials:** `context/foundation/prd.md` (v3), `context/changes/add-cup-format/frame.md`
-- **Done when:** every S-NN of this milestone (S-08) is `done`.
-- **Scope anchors:** FR-002, FR-014 – FR-018.
+- **Intent:** Make a running tournament easier to follow and to repeat: matchdays in the schedule, a profile per player on the share link, a new season cloned from an existing tournament, a reset for a leaked share link, and a third format, group stage → knockout.
+- **Source materials:** user request of 2026-11-29 (`context/changes/tournament-features/change.md`), `context/changes/tournament-features/plan.md`
+- **Done when:** every S-NN of this milestone (S-09 – S-13) is `done`.
+- **Scope anchors:** lifts two PRD non-goals (link rotation, other formats: group → knockout only); FR-002, FR-005, FR-014 – FR-018 extended.
 
 ## Vision recap
 
@@ -49,17 +49,23 @@ Office league organizers track matches in spreadsheets and chat, which wastes ti
 | S-06 | organizer-score-correction  | organizer can correct an already-entered score                                                               | S-04          | US-01, FR-006                                  | done   |
 | S-07 | edit-tournament-settings    | organizer can rename a tournament and change points before the first score                                   | S-01, S-04    | FR-013                                         | done   |
 | S-08 | add-cup-format              | organizer can create a single-elimination cup; link holders enter scores and watch the bracket to a champion | S-01 – S-07   | FR-002, FR-014, FR-015, FR-016, FR-017, FR-018 | done   |
+| S-09 | tournament-features (p1)    | fixtures of a league (and of each group) are grouped into matchdays, the current one marked                  | S-03, S-06    | FR-005, FR-010                                 | done   |
+| S-10 | tournament-features (p2)    | a link holder can open a player's profile: record, form, results, next matches, knockout path                | S-05, S-08    | FR-008, FR-011, FR-017                         | done   |
+| S-11 | tournament-features (p3)    | organizer can start a new season from an existing tournament (format, settings and players prefilled)        | S-01, S-08    | FR-001, FR-002, FR-014                         | done   |
+| S-12 | tournament-features (p4)    | organizer can reset a leaked share link; the old link stops working, scores stay                             | S-03          | FR-005                                         | done   |
+| S-13 | tournament-features (p5)    | organizer can run a group stage (2 or 4 groups) whose top 1 or 2 per group play a knockout                   | S-08, S-09    | FR-002, FR-014 – FR-018                        | done   |
 
 ## Streams
 
 Navigation aid — groups items that share a Prerequisites chain. Canonical ordering still lives in the dependency graph below; this table is the proposed reading order across parallel tracks.
 
-| Stream | Theme              | Chain                             | Note                                                                         |
-| ------ | ------------------ | --------------------------------- | ---------------------------------------------------------------------------- |
-| A      | Organizer setup    | `S-01` → `S-02`                   | Shortest path to a usable league; S-02 is the organizer's way back.          |
-| B      | Player result loop | `S-03` → `S-04` → `S-05` → `S-06` | Joins Stream A at `S-01`; carries the primary success flow (steps 4–6).      |
-| C      | Tournament admin   | `S-07`                            | Joins Stream B at `S-04` (the points lock depends on the first score).       |
-| D      | Cup format         | `S-08`                            | Joins all of M-1 (`S-01` – `S-07`); extends creation, score write and views. |
+| Stream | Theme               | Chain                                      | Note                                                                                 |
+| ------ | ------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------ |
+| A      | Organizer setup     | `S-01` → `S-02`                            | Shortest path to a usable league; S-02 is the organizer's way back.                  |
+| B      | Player result loop  | `S-03` → `S-04` → `S-05` → `S-06`          | Joins Stream A at `S-01`; carries the primary success flow (steps 4–6).              |
+| C      | Tournament admin    | `S-07`                                     | Joins Stream B at `S-04` (the points lock depends on the first score).               |
+| D      | Cup format          | `S-08`                                     | Joins all of M-1 (`S-01` – `S-07`); extends creation, score write and views.         |
+| E      | Tournament features | `S-09` → `S-10` → `S-11` → `S-12` → `S-13` | One change (`tournament-features`), one commit per phase; no-migration slices first. |
 
 ## Baseline
 
@@ -177,19 +183,28 @@ None in this milestone. Auth and deploy are present per the Baseline. The absent
 - **Risk:** The additive migration must not break the deployed league path (Workers Builds deploys in parallel with `migrate`; the `migration-upgrade` gate runs the previous release's smoke against the new schema).
 - **Status:** done
 
+### S-09 – S-13: Tournament features
+
+- **Outcome:** matchdays (S-09), player profiles at `/t/<token>/players/<id>` (S-10), "New season" via `/leagues/new?from=<id>` (S-11), share-link reset through `rotate_share_token` (S-12), and the `groups` format with `create_groups` / `seed_knockout` and a knockout drawn by the organizer once every group match has a score (S-13).
+- **Change ID:** tournament-features (one change, one phase per slice)
+- **Prerequisites:** M-1, M-2
+- **Risk:** two additive migrations (`rotate_share_token`, `add_groups_format`) must stay compatible with the deployed Worker; `get_shared_league` only gains keys. Group corrections lock once the knockout is drawn (55000 `groups_knockout_started`).
+- **Status:** done
+
 ## Backlog Handoff
 
-| Roadmap ID | Change ID                   | Issue | Suggested issue title                             | Ready for `/10x-plan` | Notes                                                        |
-| ---------- | --------------------------- | ----- | ------------------------------------------------- | --------------------- | ------------------------------------------------------------ |
-| S-01       | create-league-with-fixtures | #7    | Organizer creates a league and sees all fixtures  | done                  | Archived 2026-10-23                                          |
-| S-02       | my-tournaments-list         | #8    | Organizer lists and deletes their tournaments     | done                  | Archived 2026-10-25                                          |
-| S-03       | shared-league-link          | #9    | Shared tournament link with player fixture filter | done                  | Archived 2026-10-25                                          |
-| S-04       | link-score-entry            | #10   | Link holder enters a match score once             | done                  | Archived 2026-10-25                                          |
-| S-05       | live-leaderboard            | #11   | Leaderboard with tiebreakers from entered scores  | done                  | Archived 2026-11-02                                          |
-| S-06       | organizer-score-correction  | #12   | Organizer corrects an entered score               | done                  | Archived 2026-11-02                                          |
-| S-07       | edit-tournament-settings    | #13   | Organizer edits tournament name and points        | done                  | Archived 2026-11-02                                          |
-| —          | dashboard-ui-tokens         | —     | Dashboard on the Jamaica design tokens            | done                  | Archived 2026-10-27; not a slice (cross-cutting UI contract) |
-| S-08       | add-cup-format              | —     | Single-elimination cup format                     | done                  | Archived 2026-11-12; merged in PR 40 (2026-11-13)            |
+| Roadmap ID | Change ID                   | Issue | Suggested issue title                               | Ready for `/10x-plan` | Notes                                                                |
+| ---------- | --------------------------- | ----- | --------------------------------------------------- | --------------------- | -------------------------------------------------------------------- |
+| S-01       | create-league-with-fixtures | #7    | Organizer creates a league and sees all fixtures    | done                  | Archived 2026-10-23                                                  |
+| S-02       | my-tournaments-list         | #8    | Organizer lists and deletes their tournaments       | done                  | Archived 2026-10-25                                                  |
+| S-03       | shared-league-link          | #9    | Shared tournament link with player fixture filter   | done                  | Archived 2026-10-25                                                  |
+| S-04       | link-score-entry            | #10   | Link holder enters a match score once               | done                  | Archived 2026-10-25                                                  |
+| S-05       | live-leaderboard            | #11   | Leaderboard with tiebreakers from entered scores    | done                  | Archived 2026-11-02                                                  |
+| S-06       | organizer-score-correction  | #12   | Organizer corrects an entered score                 | done                  | Archived 2026-11-02                                                  |
+| S-07       | edit-tournament-settings    | #13   | Organizer edits tournament name and points          | done                  | Archived 2026-11-02                                                  |
+| —          | dashboard-ui-tokens         | —     | Dashboard on the Jamaica design tokens              | done                  | Archived 2026-10-27; not a slice (cross-cutting UI contract)         |
+| S-08       | add-cup-format              | —     | Single-elimination cup format                       | done                  | Archived 2026-11-12; merged in PR 40 (2026-11-13)                    |
+| S-09–S-13  | tournament-features         | —     | Matchdays, profiles, new season, link reset, groups | done                  | Implemented 2026-11-29 on `feat/tournament-features`; not merged yet |
 
 Issues live in GitHub milestones `M-1: First playable league` and `M-2: Cup format` with labels `roadmap:slice`, `status:*` and `stream:*`. This file stays canonical; issue labels are a view.
 
@@ -201,9 +216,9 @@ None open. The three PRD v1 questions were resolved on 2026-10-16 and moved to `
 
 - **Player accounts and notifications** — Why parked: PRD §Non-Goals; players are names only.
 - **Head-to-head tiebreaker and score-change history** — Why parked: PRD §Non-Goals; corrections overwrite.
-- **Tournament link rotation** — Why parked: PRD §Non-Goals; leak risk accepted for an office league (FR-005).
+- ~~**Tournament link rotation**~~ — Done by S-12 (`tournament-features`, 2026-11-29): the organizer can reset the share link; the old link stops working.
 - **Changing the player list after creation** — Why parked: PRD §Non-Goals; recreate the tournament instead, keeping fixtures tied to a fixed player list.
-- **Other formats (group→knockout, double elimination, Swiss)** — Why parked: PRD §Non-Goals; candidates for a later milestone.
+- ~~**Other formats (group→knockout…)**~~ — Group → knockout done by S-13 (`tournament-features`, 2026-11-29). Double elimination and Swiss stay parked (PRD §Non-Goals).
 - **App-level logging and error tracking** — Why parked: speed goal; Workers platform observability covers the MVP.
 - ~~**Migrating the remaining views to the design tokens**~~ — Done by `ui-unify-views` (2026-11-13): every view uses the Jamaica tokens and shared components, and `npm run check:ui` guards all of them (`context/changes/ui-unify-views/`).
 
@@ -222,6 +237,13 @@ None open. The three PRD v1 questions were resolved on 2026-10-16 and moved to `
 - **Source materials:** `context/foundation/prd.md` (v3), `context/changes/add-cup-format/frame.md`
 - **Outcome:** slice S-08 is `done` and merged (PR 40); scope anchors FR-002, FR-014 – FR-018.
 - **Slices:** S-08 (details under `## Slices` and `## Done`).
+
+### M-3: Tournament features — Status: done (2026-11-29, not merged yet)
+
+- **Intent:** matchdays, player profiles, new season, share-link reset and the group → knockout format.
+- **Source materials:** `context/changes/tournament-features/`
+- **Outcome:** slices S-09 – S-13 are `done` on `feat/tournament-features`.
+- **Slices:** S-09, S-10, S-11, S-12, S-13 (details under `## Slices`).
 
 ## Done
 

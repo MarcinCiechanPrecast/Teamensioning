@@ -1,0 +1,190 @@
+---
+import { ArrowLeft, Crown } from "lucide-react";
+import AppLayout from "@/layouts/AppLayout.astro";
+import LeagueNotFound from "@/components/leagues/LeagueNotFound.astro";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
+import { buildPlayerProfile, type MatchOutcome, type ProfileMatch } from "@/lib/services/player-profile";
+import { setSharePageHeaders } from "@/lib/services/shared-league";
+import { loadSharedLeague } from "@/lib/services/shared-league-loader";
+import { cn } from "@/lib/utils";
+
+setSharePageHeaders(Astro.response.headers);
+
+const token = Astro.params.token ?? "";
+const shared = await loadSharedLeague(token, Astro.request.headers, Astro.cookies);
+const profile = shared ? buildPlayerProfile(shared, Astro.params.playerId ?? "") : null;
+if (!shared || !profile) {
+  Astro.response.status = 404;
+}
+
+const sharePath = `/t/${token}`;
+const focus = "focus-visible:ring-ring outline-hidden focus-visible:ring-2";
+const titleClass = "text-foreground text-lg leading-none font-semibold";
+const rowClass = "border-border bg-card text-card-foreground rounded-lg border px-4 py-2";
+
+const outcomeLabel: Record<MatchOutcome, string> = { W: "Win", D: "Draw", L: "Loss" };
+const outcomeClass: Record<MatchOutcome, string> = {
+  W: "bg-success/15 text-success",
+  D: "bg-muted text-muted-foreground",
+  L: "bg-destructive/15 text-destructive",
+};
+const chip = "inline-flex size-7 shrink-0 items-center justify-center rounded-md text-xs font-semibold";
+
+const opponentName = (match: ProfileMatch) => match.opponent?.name ?? "TBD";
+
+const standing = profile?.standing ?? null;
+const stats = standing
+  ? [
+      { label: "Rank", value: `${standing.rank} / ${profile?.tableSize ?? 0}` },
+      { label: "Points", value: String(standing.points) },
+      { label: "W / D / L", value: `${standing.won} / ${standing.drawn} / ${standing.lost}` },
+      {
+        label: "Goals",
+        value: `${standing.goalsFor}:${standing.goalsAgainst} (${standing.goalDifference > 0 ? "+" : ""}${standing.goalDifference})`,
+      },
+    ]
+  : [];
+
+const knockout = profile?.knockout ?? null;
+const knockoutText =
+  knockout === null
+    ? null
+    : knockout.kind === "champion"
+      ? "Champion"
+      : knockout.kind === "eliminated"
+        ? `Knocked out in the ${knockout.round.toLowerCase()}`
+        : knockout.kind === "not-qualified"
+          ? "Did not reach the knockout"
+          : "Still in the knockout";
+---
+
+{shared && profile ? (
+  <AppLayout title={`${profile.player.name} · ${shared.league.name}`} history={false} width="3xl">
+    <div class="flex flex-col gap-6">
+      <a href={sharePath} class:list={cn(buttonVariants({ variant: "ghost" }), "w-fit", focus)}>
+        <ArrowLeft className="size-4" aria-hidden="true" />
+        Back to {shared.league.name}
+      </a>
+
+      <header class="flex flex-col gap-2">
+        <p class="text-muted-foreground text-sm">
+          {shared.league.name}
+          {profile.group && <span> · {profile.group}</span>}
+        </p>
+        <h1 class="text-foreground text-3xl font-bold tracking-tight break-words sm:text-4xl">{profile.player.name}</h1>
+        {knockoutText && (
+          <p class="text-primary flex items-center gap-2 text-sm font-semibold">
+            {knockout?.kind === "champion" && <Crown className="size-4" aria-hidden="true" />}
+            {knockoutText}
+          </p>
+        )}
+      </header>
+
+      {stats.length > 0 && (
+        <Card className="gap-4">
+          <CardHeader>
+            <h2 class:list={titleClass}>{profile.group ? `${profile.group} record` : "Record"}</h2>
+          </CardHeader>
+          <CardContent>
+            <dl class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {stats.map((stat) => (
+                <div class="border-border bg-muted/50 flex flex-col gap-1 rounded-lg border px-3 py-2">
+                  <dt class="text-muted-foreground text-xs tracking-wide uppercase">{stat.label}</dt>
+                  <dd class="text-foreground text-lg font-semibold tabular-nums">{stat.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </CardContent>
+        </Card>
+      )}
+
+      <Card className="gap-4">
+        <CardHeader>
+          <h2 class:list={titleClass}>Form</h2>
+          <CardDescription>The last {profile.form.length || 5} results, oldest first.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {profile.form.length > 0 ? (
+            <ol class="flex gap-2" aria-label="Recent form">
+              {profile.form.map((outcome) => (
+                <li class:list={cn(chip, outcomeClass[outcome])} title={outcomeLabel[outcome]}>
+                  <span aria-hidden="true">{outcome}</span>
+                  <span class="sr-only">{outcomeLabel[outcome]}</span>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p class="text-muted-foreground text-sm">No matches played yet.</p>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card className="gap-4">
+        <CardHeader>
+          <h2 class:list={titleClass}>Next up ({profile.upcoming.length})</h2>
+          <CardDescription>
+            Scores are entered on the{" "}
+            <a
+              href={`${sharePath}?player=${encodeURIComponent(profile.player.id)}`}
+              class:list={cn("text-primary rounded-sm hover:underline", focus)}
+            >
+              tournament page
+            </a>
+            .
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {profile.upcoming.length > 0 ? (
+            <ol class="flex flex-col gap-2">
+              {profile.upcoming.map((match) => (
+                <li class:list={cn(rowClass, "flex flex-wrap items-center justify-between gap-2 text-sm")}>
+                  <span class="min-w-0 break-words">vs {opponentName(match)}</span>
+                  <span class="text-muted-foreground text-xs">{match.stage}</span>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p class="text-muted-foreground text-sm">Nothing left to play.</p>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card className="gap-4">
+        <CardHeader>
+          <h2 class:list={titleClass}>Results ({profile.played.length})</h2>
+        </CardHeader>
+        <CardContent>
+          {profile.played.length > 0 ? (
+            <ol class="flex flex-col gap-2">
+              {profile.played.map((match) => (
+                <li class:list={cn(rowClass, "flex items-center gap-3 text-sm")}>
+                  {match.outcome && (
+                    <span class:list={cn(chip, outcomeClass[match.outcome])}>
+                      <span aria-hidden="true">{match.outcome}</span>
+                      <span class="sr-only">{outcomeLabel[match.outcome]}</span>
+                    </span>
+                  )}
+                  <span class="min-w-0 flex-1 break-words">vs {opponentName(match)}</span>
+                  <span class="text-muted-foreground text-xs">{match.stage}</span>
+                  <span class="text-foreground font-semibold tabular-nums">
+                    {match.score?.for}–{match.score?.against}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p class="text-muted-foreground text-sm">No results yet.</p>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  </AppLayout>
+) : (
+  <AppLayout title="Player not found" history={false} center>
+    <LeagueNotFound
+      title={shared ? "Player not found" : "League not found"}
+      message={shared ? "This player is not part of the tournament." : "This link is not valid."}
+    />
+  </AppLayout>
+)}

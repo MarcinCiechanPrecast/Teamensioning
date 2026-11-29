@@ -1,0 +1,33 @@
+---
+/** A card listing every player of a tournament, each linking to their profile on the share link. */
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
+import { playerProfilePath } from "@/lib/services/shared-league";
+import type { PlayerDTO } from "@/types";
+
+interface Props {
+  token: string;
+  players: PlayerDTO[];
+}
+
+const { token, players } = Astro.props;
+const linkClass =
+  "border-border bg-card text-primary hover:bg-accent focus-visible:ring-ring block rounded-lg border px-3 py-2 text-sm font-medium break-words outline-hidden focus-visible:ring-2";
+---
+
+<Card className="gap-4">
+  <CardHeader>
+    <h2 class="text-foreground text-lg leading-none font-semibold">Players</h2>
+    <CardDescription>Open a player to see their results and what is left to play.</CardDescription>
+  </CardHeader>
+  <CardContent>
+    <ul class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      {players.map((player) => (
+        <li>
+          <a href={playerProfilePath(token, player.id)} class:list={linkClass}>
+            {player.name}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </CardContent>
+</Card>

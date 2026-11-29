@@ -1,7 +1,8 @@
 ---
-import { Link2, Pencil, Trash2 } from "lucide-react";
+import { CopyPlus, Link2, Pencil, RefreshCw, Trash2 } from "lucide-react";
 import AppLayout from "@/layouts/AppLayout.astro";
 import Bracket from "@/components/cup/Bracket.astro";
+import OrganizerGroups from "@/components/groups/OrganizerGroups.astro";
 import CopyLinkField from "@/components/leagues/CopyLinkField";
 import LeagueHeader from "@/components/leagues/LeagueHeader.astro";
 import LeagueNotFound from "@/components/leagues/LeagueNotFound.astro";
@@ -11,125 +12,97 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { leagueCrumbs } from "@/lib/navigation";
 import { buildBracketView } from "@/lib/services/bracket-view";
+import { buildGroupViews } from "@/lib/services/group-stage";
+import {
+  KNOCKOUT_DRAWN_MESSAGE,
+  KNOCKOUT_DRAWN_NOTICE,
+  KNOCKOUT_ERROR_MESSAGES,
+  isKnockoutErrorCode,
+} from "@/lib/services/knockout-draw";
+import { loadOrganizerLeague } from "@/lib/services/organizer-league";
+import { CORRECTION_ERROR_MESSAGES, isCorrectionErrorCode } from "@/lib/services/score-correction";
+import {
+  LINK_RESET_MESSAGE,
+  LINK_RESET_NOTICE,
+  SHARE_LINK_ERROR_MESSAGES,
+  isShareLinkErrorCode,
+} from "@/lib/services/share-link";
 import { createClient } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
-import { CORRECTION_ERROR_MESSAGES, isCorrectionErrorCode } from "@/lib/services/score-correction";
-import type { CupMatchDTO, FixtureDTO, PlayerDTO, TournamentDTO, TournamentFormat } from "@/types";
 
-// PostgREST answers a malformed uuid with 22P02; to the organizer that is simply "not found".
-const INVALID_TEXT_REPRESENTATION = "22P02";
-
-interface LoadedLeague {
-  league: TournamentDTO;
-  shareToken: string;
-  format: TournamentFormat;
-  fixtures: FixtureDTO[];
-  /** Cup only: every match, open slots included. */
-  cupMatches: CupMatchDTO[];
-}
-
-async function loadLeague(id: string | undefined): Promise<LoadedLeague | null> {
-  const supabase = createClient(Astro.request.headers, Astro.cookies);
-  if (!id || !supabase) return null;
-
-  // RLS only returns the organizer's own tournaments, so "not the owner" also lands here as null.
-  const { data: league, error: leagueError } = await supabase
-    .from("tournaments")
-    .select("id, name, format, points_win, points_draw, points_loss, created_at")
-    .eq("id", id)
-    .maybeSingle();
-
-  if (leagueError) {
-    if (leagueError.code === INVALID_TEXT_REPRESENTATION) return null;
-    throw new Error(leagueError.message);
-  }
-  if (!league) return null;
-
-  // Selected separately so TournamentDTO never carries the token.
-  const { data: tokenRow, error: tokenError } = await supabase
-    .from("tournaments")
-    .select("share_token")
-    .eq("id", league.id)
-    .single();
-  if (tokenError) throw new Error(tokenError.message);
-
-  const [playersResult, matchesResult] = await Promise.all([
-    supabase.from("players").select("id, name").eq("tournament_id", league.id),
-    supabase
-      .from("matches")
-      .select("id, position, round, next_match_id, player_a_id, player_b_id, results(score_a, score_b)")
-      .eq("tournament_id", league.id)
-      .order("position", { ascending: true }),
-  ]);
-
-  if (playersResult.error) throw new Error(playersResult.error.message);
-  if (matchesResult.error) throw new Error(matchesResult.error.message);
-
-  const playersById = new Map<string, PlayerDTO>(playersResult.data.map((player) => [player.id, player]));
-
-  const format: TournamentFormat = league.format === "cup" ? "cup" : "league";
-
-  const cupMatches: CupMatchDTO[] =
-    format === "cup"
-      ? matchesResult.data.map((match) => ({
-          id: match.id,
-          position: match.position,
-          round: match.round ?? 1,
-          playerA: match.player_a_id ? (playersById.get(match.player_a_id) ?? null) : null,
-          playerB: match.player_b_id ? (playersById.get(match.player_b_id) ?? null) : null,
-          // results is one-to-one with matches: an object once played, null before.
-          score: match.results ? { a: match.results.score_a, b: match.results.score_b } : null,
-          nextMatchId: match.next_match_id,
-        }))
-      : [];
-
-  const fixtures = matchesResult.data.flatMap((match): FixtureDTO[] => {
-    // League matches always have both players; a cup is rendered from cupMatches (open slots are null).
-    const playerA = match.player_a_id ? playersById.get(match.player_a_id) : undefined;
-    const playerB = match.player_b_id ? playersById.get(match.player_b_id) : undefined;
-    if (!playerA || !playerB) return [];
-    // results is one-to-one with matches: an object once played, null before.
-    const score = match.results ? { a: match.results.score_a, b: match.results.score_b } : null;
-    return [{ id: match.id, position: match.position, playerA, playerB, score }];
-  });
-
-  return { league, shareToken: tokenRow.share_token, format, fixtures, cupMatches };
-}
-
-const result = await loadLeague(Astro.params.id);
-const isCup = result?.format === "cup";
-const bracketView = result && isCup ? buildBracketView(result.cupMatches) : null;
+const supabase = createClient(Astro.request.headers, Astro.cookies);
+const result = supabase ? await loadOrganizerLeague(supabase, Astro.params.id) : null;
 if (!result) {
   Astro.response.status = 404;
 }
 
-// The query string only selects a fixed message: free text from a crafted link is never shown.
-const errorCode = Astro.url.searchParams.get("error");
-const errorMessage = isCorrectionErrorCode(errorCode) ? CORRECTION_ERROR_MESSAGES[errorCode] : null;
-const notice = Astro.url.searchParams.get("notice") === "score-updated" ? "Score updated." : null;
+const isCup = result?.format === "cup";
+const groupSettings = result?.groupSettings ?? null;
+const bracketView = result && isCup ? buildBracketView(result.cupMatches) : null;
+const groups = result && groupSettings ? buildGroupViews(result) : [];
 
+// The query string only selects a fixed message: free text from a crafted link is never shown.
+// The code sets never overlap, so at most one alert and one status render per page state.
+const errorCode = Astro.url.searchParams.get("error");
+const noticeCode = Astro.url.searchParams.get("notice");
+const errorMessage = isCorrectionErrorCode(errorCode)
+  ? CORRECTION_ERROR_MESSAGES[errorCode]
+  : isKnockoutErrorCode(errorCode)
+    ? KNOCKOUT_ERROR_MESSAGES[errorCode]
+    : null;
+const notice =
+  noticeCode === "score-updated"
+    ? "Score updated."
+    : noticeCode === KNOCKOUT_DRAWN_NOTICE
+      ? KNOCKOUT_DRAWN_MESSAGE
+      : null;
+// Share-link messages render in the share card.
+const linkError = isShareLinkErrorCode(errorCode) ? SHARE_LINK_ERROR_MESSAGES[errorCode] : null;
+const linkNotice = noticeCode === LINK_RESET_NOTICE ? LINK_RESET_MESSAGE : null;
+
+const points = result
+  ? `W ${result.league.points_win} / D ${result.league.points_draw} / L ${result.league.points_loss}`
+  : "";
 // "<n> matches" renders exactly once on the page (E2E looks it up page-wide).
-const meta = result
-  ? isCup
+const meta = !result
+  ? []
+  : isCup
     ? [
         `${result.cupMatches.length} matches`,
         `${result.cupMatches.filter((match) => match.score !== null).length} played`,
       ]
-    : [
-        `${result.fixtures.length} matches`,
-        `${result.fixtures.filter((fixture) => fixture.score !== null).length} played`,
-        `W ${result.league.points_win} / D ${result.league.points_draw} / L ${result.league.points_loss}`,
-      ]
-  : [];
+    : groupSettings
+      ? [
+          `${result.fixtures.length + result.cupMatches.length} matches`,
+          `${[...result.fixtures, ...result.cupMatches].filter((match) => match.score !== null).length} played`,
+          points,
+          `${groupSettings.count} groups, top ${groupSettings.advance} go through`,
+        ]
+      : [
+          `${result.fixtures.length} matches`,
+          `${result.fixtures.filter((fixture) => fixture.score !== null).length} played`,
+          points,
+        ];
 
 const focus = "focus-visible:ring-ring outline-hidden focus-visible:ring-2";
 const sectionTitleClass = "text-foreground flex items-center gap-2 text-lg leading-none font-semibold";
 ---
 
 {result ? (
-  <AppLayout title={result.league.name} crumbs={leagueCrumbs(result.league)} width={isCup ? "7xl" : "3xl"}>
+  <AppLayout
+    title={result.league.name}
+    crumbs={leagueCrumbs(result.league)}
+    width={result.format === "league" ? "3xl" : "7xl"}
+  >
     <div class="flex flex-col gap-6">
       <LeagueHeader name={result.league.name} format={result.format} meta={meta}>
+        <a
+          href={`/leagues/new?from=${encodeURIComponent(result.league.id)}`}
+          class:list={cn(buttonVariants({ variant: "outline" }), focus)}
+        >
+          <CopyPlus className="size-4" aria-hidden="true" />
+          New season
+        </a>
         <a href={`/leagues/${result.league.id}/edit`} class:list={cn(buttonVariants({ variant: "outline" }), focus)}>
           <Pencil className="size-4" aria-hidden="true" />
           Edit settings
@@ -155,45 +128,87 @@ const sectionTitleClass = "text-foreground flex items-center gap-2 text-lg leadi
           </h2>
           <CardDescription>Players use this link to enter scores. No account needed.</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="flex flex-col gap-4">
+          {linkError && (
+            <Alert variant="destructive">
+              <AlertDescription>{linkError}</AlertDescription>
+            </Alert>
+          )}
+          {linkNotice && (
+            <Alert variant="success" role="status">
+              <AlertDescription>{linkNotice}</AlertDescription>
+            </Alert>
+          )}
           <CopyLinkField url={`${Astro.url.origin}/t/${result.shareToken}`} client:load />
+          <details class="group text-sm">
+            <summary
+              class:list={cn("text-muted-foreground hover:text-foreground w-fit cursor-pointer rounded-sm", focus)}
+            >
+              Link leaked? Reset it
+            </summary>
+            <form
+              method="POST"
+              action={`/api/leagues/${result.league.id}/share-link`}
+              class="border-border mt-3 flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <p class="text-muted-foreground">
+                A new link replaces this one. Anyone using the old link loses access, scores stay as they are.
+              </p>
+              <button type="submit" class:list={cn(buttonVariants({ variant: "destructive" }), "shrink-0", focus)}>
+                <RefreshCw className="size-4" aria-hidden="true" />
+                Reset link
+              </button>
+            </form>
+          </details>
         </CardContent>
       </Card>
 
-      <Card className="gap-4">
-        <CardHeader>
-          <h2 class:list={sectionTitleClass}>{isCup ? "Bracket" : "Fixtures"}</h2>
-          <CardDescription>
-            {isCup
-              ? "Correct a played match here. A winner can change until the next round is played."
-              : "Correct a played match here. Players enter new scores through the share link."}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          {bracketView ? (
-            <>
-              {errorMessage && (
-                <Alert variant="destructive">
-                  <AlertDescription>{errorMessage}</AlertDescription>
-                </Alert>
-              )}
-              {notice && (
-                <Alert variant="success" role="status">
-                  <AlertDescription>{notice}</AlertDescription>
-                </Alert>
-              )}
-              <Bracket view={bracketView} mode="correct" action={`/api/leagues/${result.league.id}/scores`} />
-            </>
-          ) : (
-            <OrganizerFixtureList
-              leagueId={result.league.id}
-              fixtures={result.fixtures}
-              errorMessage={errorMessage}
-              notice={notice}
-            />
-          )}
-        </CardContent>
-      </Card>
+      {groupSettings ? (
+        <OrganizerGroups
+          leagueId={result.league.id}
+          groups={groups}
+          knockout={result.cupMatches}
+          settings={groupSettings}
+          errorMessage={errorMessage}
+          notice={notice}
+        />
+      ) : (
+        <Card className="gap-4">
+          <CardHeader>
+            <h2 class:list={sectionTitleClass}>{isCup ? "Bracket" : "Fixtures"}</h2>
+            <CardDescription>
+              {isCup
+                ? "Correct a played match here. A winner can change until the next round is played."
+                : "Correct a played match here. Players enter new scores through the share link."}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            {bracketView ? (
+              <>
+                {errorMessage && (
+                  <Alert variant="destructive">
+                    <AlertDescription>{errorMessage}</AlertDescription>
+                  </Alert>
+                )}
+                {notice && (
+                  <Alert variant="success" role="status">
+                    <AlertDescription>{notice}</AlertDescription>
+                  </Alert>
+                )}
+                <Bracket view={bracketView} mode="correct" action={`/api/leagues/${result.league.id}/scores`} />
+              </>
+            ) : (
+              <OrganizerFixtureList
+                leagueId={result.league.id}
+                fixtures={result.fixtures}
+                playerCount={result.players.length}
+                errorMessage={errorMessage}
+                notice={notice}
+              />
+            )}
+          </CardContent>
+        </Card>
+      )}
     </div>
   </AppLayout>
 ) : (

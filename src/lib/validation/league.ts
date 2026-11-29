@@ -61,12 +61,37 @@ export const createLeagueSchema = z
 /** A cup has a name and players only: no points settings. */
 export const createCupSchema = z.object({ name: leagueName, players: playerList });
 
+/** A select value that must be one of `allowed` (form fields arrive as strings). */
+const choice = (allowed: readonly number[], message: string) =>
+  z
+    .string()
+    .trim()
+    .pipe(z.coerce.number<string>())
+    .refine((value) => allowed.includes(value), { message });
+
+/** Group stage → knockout: league points for the groups, 2 or 4 groups, top 1 or 2 of each go through. */
+const groupsShape = {
+  ...settingsShape,
+  players: playerList,
+  groupCount: choice([2, 4], "Pick 2 or 4 groups"),
+  groupAdvance: choice([1, 2], "Pick 1 or 2 players per group"),
+};
+
+const groupsFillGroups = {
+  check: (data: { players: string[]; groupCount: number }) => data.players.length >= data.groupCount * 3,
+  params: { message: "Every group needs at least 3 players", path: ["players"] },
+};
+
 /** Format-aware creation input: the form and the endpoint pick the schema by `format`. */
 export const createTournamentSchema = z.discriminatedUnion("format", [
   z
     .object({ format: z.literal("league"), ...settingsShape, players: playerList })
     .refine(pointsOrdering.check, pointsOrdering.params),
   z.object({ format: z.literal("cup"), name: leagueName, players: playerList }),
+  z
+    .object({ format: z.literal("groups"), ...groupsShape })
+    .refine(pointsOrdering.check, pointsOrdering.params)
+    .refine(groupsFillGroups.check, groupsFillGroups.params),
 ]);
 
 export type LeagueSettingsInput = z.infer<typeof leagueSettingsSchema>;

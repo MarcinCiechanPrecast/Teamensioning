@@ -9,14 +9,17 @@ export interface PlayerRow {
   value: string;
 }
 
-function initialRows(): PlayerRow[] {
+/** Rows for the given names (a cloned tournament), padded with empty rows up to the minimum. */
+function initialRows(values: readonly string[]): PlayerRow[] {
   // Deterministic ids keep server-rendered and hydrated markup identical.
-  return Array.from({ length: MIN_PLAYER_ROWS }, (_, index) => ({ id: index, value: "" }));
+  const filled = values.slice(0, MAX_PLAYER_ROWS);
+  const length = Math.max(MIN_PLAYER_ROWS, filled.length);
+  return Array.from({ length }, (_, index) => ({ id: index, value: filled[index] ?? "" }));
 }
 
-export function usePlayerList() {
-  const [rows, setRows] = useState<PlayerRow[]>(initialRows);
-  const nextId = useRef(MIN_PLAYER_ROWS);
+export function usePlayerList(initialValues: readonly string[] = []) {
+  const [rows, setRows] = useState<PlayerRow[]>(() => initialRows(initialValues));
+  const nextId = useRef(Math.max(MIN_PLAYER_ROWS, Math.min(initialValues.length, MAX_PLAYER_ROWS)));
 
   const canAdd = rows.length < MAX_PLAYER_ROWS;
   const canRemove = rows.length > MIN_PLAYER_ROWS;

@@ -1,0 +1,14 @@
+---
+/** The heading of one matchday block: "Matchday N", with a "Current" tag on the first one still to finish. */
+interface Props {
+  number: number;
+  current?: boolean;
+}
+
+const { number, current = false } = Astro.props;
+---
+
+<h3 class="text-muted-foreground flex items-center gap-2 text-xs font-semibold tracking-wide uppercase">
+  Matchday {number}
+  {current && <span class="bg-primary/15 text-primary rounded-md px-2 py-0.5 normal-case">Current</span>}
+</h3>

@@ -5,7 +5,7 @@
  * Rendered inside `AppLayout` (width "5xl"), so it has no outer card; sign out lives in the top menu.
  * Icons are lucide-react rendered statically (no island).
  */
-import { ArrowRight, CalendarDays, ListOrdered, Plus, Trophy } from "lucide-react";
+import { ArrowRight, CalendarDays, LayoutGrid, ListOrdered, Plus, Trophy } from "lucide-react";
 import DimensionLine from "@/components/home/DimensionLine.astro";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
@@ -34,14 +34,17 @@ function formatCreated(value: string | undefined): { iso: string; label: string 
 const cards = tournaments.map((tournament) => ({
   ...tournament,
   isCup: tournament.format === "cup",
+  isGroups: tournament.format === "groups",
   created: formatCreated(tournament.createdAt),
 }));
 
 const cupCount = cards.filter((card) => card.isCup).length;
+const groupsCount = cards.filter((card) => card.isGroups).length;
 const stats = [
   { label: "Total", value: cards.length, note: "tournaments you organise" },
-  { label: "Leagues", value: cards.length - cupCount, note: "round-robin tables" },
-  { label: "Cups", value: cupCount, note: "knockout brackets" },
+  { label: "Leagues", value: cards.length - cupCount - groupsCount, note: "round-robin tables" },
+  // Group-stage tournaments end in a knockout, so they count with the cups.
+  { label: "Cups", value: cupCount + groupsCount, note: "knockout brackets" },
 ];
 
 const focus = "focus-visible:ring-ring outline-hidden focus-visible:ring-2";
@@ -99,17 +102,15 @@ const focus = "focus-visible:ring-ring outline-hidden focus-visible:ring-2";
                 <span
                   class:list={cn(
                     "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium",
-                    card.isCup
+                    card.isCup || card.isGroups
                       ? "border-primary/40 bg-primary/10 text-primary"
                       : "border-border bg-secondary text-secondary-foreground",
                   )}
                 >
-                  {card.isCup ? (
-                    <Trophy aria-hidden="true" className="size-3.5" />
-                  ) : (
-                    <ListOrdered aria-hidden="true" className="size-3.5" />
-                  )}
-                  {card.isCup ? "Cup" : "League"}
+                  {card.isCup && <Trophy aria-hidden="true" className="size-3.5" />}
+                  {card.isGroups && <LayoutGrid aria-hidden="true" className="size-3.5" />}
+                  {!card.isCup && !card.isGroups && <ListOrdered aria-hidden="true" className="size-3.5" />}
+                  {card.isCup ? "Cup" : card.isGroups ? "Groups + knockout" : "League"}
                 </span>
                 {card.created && (
                   <span class="text-muted-foreground inline-flex items-center gap-1 text-xs">
