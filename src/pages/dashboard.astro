@@ -1,5 +1,5 @@
 ---
-import Layout from "@/layouts/Layout.astro";
+import AppLayout from "@/layouts/AppLayout.astro";
 import DashboardView from "@/components/dashboard/DashboardView.astro";
 import { isDashboardErrorCode } from "@/lib/services/dashboard-errors";
 import { createClient } from "@/lib/supabase";
@@ -23,13 +23,16 @@ async function loadTournaments(): Promise<TournamentListItem[]> {
   return data;
 }
 
-const tournaments = await loadTournaments();
+const tournaments = (await loadTournaments()).map(({ id, name, format, created_at }) => ({
+  id,
+  name,
+  format,
+  createdAt: created_at,
+}));
 const errorParam = Astro.url.searchParams.get("error");
 const errorCode = isDashboardErrorCode(errorParam) ? errorParam : undefined;
 ---
 
-<Layout title="Dashboard">
-  <div class="bg-cosmic flex min-h-screen items-center justify-center p-4">
-    <DashboardView email={user?.email ?? ""} tournaments={tournaments} errorCode={errorCode} />
-  </div>
-</Layout>
+<AppLayout title="My leagues" width="5xl" crumbs={[{ label: "My leagues" }]}>
+  <DashboardView email={user?.email ?? ""} tournaments={tournaments} errorCode={errorCode} />
+</AppLayout>

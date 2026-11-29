@@ -12,26 +12,31 @@ interface Props {
 }
 
 const { leagueId, fixtures, errorMessage, notice } = Astro.props;
+
+const playedTagClass = "bg-muted text-muted-foreground shrink-0 rounded-md px-2 py-0.5 text-xs font-medium";
 ---
 
 {errorMessage && (
-  <Alert variant="destructive" className="mt-4">
+  <Alert variant="destructive">
     <AlertDescription>{errorMessage}</AlertDescription>
   </Alert>
 )}
 {notice && (
-  <Alert variant="success" role="status" className="mt-4">
+  <Alert variant="success" role="status">
     <AlertDescription>{notice}</AlertDescription>
   </Alert>
 )}
-<ol class="mt-6 space-y-2">
+<ol class="flex flex-col gap-2">
   {fixtures.map((fixture) => (
     <li class="border-border bg-card text-card-foreground rounded-lg border px-4 py-2">
       {fixture.score ? (
         <form method="POST" action={`/api/leagues/${leagueId}/scores`} class="flex flex-wrap items-center gap-2">
           <input type="hidden" name="matchId" value={fixture.id} />
-          <span class="min-w-0 basis-full break-words sm:flex-1">
-            {fixture.position}. {fixture.playerA.name} vs {fixture.playerB.name}
+          <span class="flex min-w-0 basis-full items-center gap-2 sm:flex-1">
+            <span class="min-w-0 break-words">
+              {fixture.position}. {fixture.playerA.name} vs {fixture.playerB.name}
+            </span>
+            <span class:list={playedTagClass}>Played</span>
           </span>
           <span class="flex shrink-0 items-center gap-2">
             <ScoreInput name="scoreA" value={fixture.score.a} label={`Score of ${fixture.playerA.name}`} />
@@ -45,7 +50,7 @@ const { leagueId, fixtures, errorMessage, notice } = Astro.props;
           </button>
         </form>
       ) : (
-        <span class="break-words">
+        <span class="flex min-h-10 items-center break-words">
           {fixture.position}. {fixture.playerA.name} vs {fixture.playerB.name}
         </span>
       )}

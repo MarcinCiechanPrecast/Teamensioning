@@ -1,28 +1,21 @@
 ---
-import Layout from "@/layouts/Layout.astro";
+import AppLayout from "@/layouts/AppLayout.astro";
 import CreateLeagueForm from "@/components/leagues/CreateLeagueForm";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
+import type { Crumb } from "@/lib/navigation";
 
 const error = Astro.url.searchParams.get("error");
+const crumbs: Crumb[] = [{ label: "My leagues", href: "/dashboard" }, { label: "New league" }];
 ---
 
-<Layout title="Create league">
-  <div class="bg-cosmic flex min-h-screen items-center justify-center p-4">
-    <Card className="w-full max-w-lg">
-      <CardHeader>
-        <h1 class="text-foreground text-center text-2xl leading-none font-semibold">Create league</h1>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <CreateLeagueForm serverError={error} client:load />
-        <p class="text-muted-foreground text-center text-sm">
-          <a
-            href="/dashboard"
-            class="text-primary focus-visible:ring-ring rounded-sm outline-hidden hover:underline focus-visible:ring-2"
-          >
-            Back to dashboard
-          </a>
-        </p>
-      </CardContent>
-    </Card>
-  </div>
-</Layout>
+<AppLayout title="Create league" crumbs={crumbs} width="lg">
+  <Card>
+    <CardHeader>
+      <h1 class="text-foreground text-2xl leading-none font-semibold">Create league</h1>
+      <CardDescription>Pick a format, name it and add the players. The matches are drawn up for you.</CardDescription>
+    </CardHeader>
+    <CardContent className="flex flex-col gap-4">
+      <CreateLeagueForm serverError={error} client:load />
+    </CardContent>
+  </Card>
+</AppLayout>

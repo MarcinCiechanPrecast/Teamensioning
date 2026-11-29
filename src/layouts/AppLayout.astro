@@ -1,0 +1,68 @@
+---
+/**
+ * The app shell every page renders through: skip link, sticky top menu, an optional
+ * breadcrumb/history bar, a `<main>` content column of the given width and a small footer.
+ * `width="full"` skips the column so a page (the landing page) can lay out its own sections.
+ */
+import PageNav from "@/components/nav/PageNav.astro";
+import SiteHeader from "@/components/nav/SiteHeader.astro";
+import Layout from "@/layouts/Layout.astro";
+import type { Crumb } from "@/lib/navigation";
+import { cn } from "@/lib/utils";
+
+interface Props {
+  title?: string;
+  crumbs?: Crumb[];
+  history?: boolean;
+  width?: "sm" | "lg" | "3xl" | "5xl" | "7xl" | "full";
+  center?: boolean;
+}
+
+const { title, crumbs, history = true, width = "lg", center = false } = Astro.props;
+
+const widthClass = {
+  sm: "max-w-sm",
+  lg: "max-w-lg",
+  "3xl": "max-w-3xl",
+  "5xl": "max-w-5xl",
+  "7xl": "max-w-7xl",
+} as const;
+---
+
+<Layout title={title}>
+  <a
+    href="#main"
+    class="bg-primary text-primary-foreground focus-visible:ring-ring sr-only z-50 rounded-md px-4 py-2 text-sm font-medium outline-hidden focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus-visible:ring-2"
+  >
+    Skip to content
+  </a>
+  <div class="flex min-h-screen flex-col">
+    <SiteHeader />
+    {history && <PageNav crumbs={crumbs} widthClass={width === "full" ? "max-w-7xl" : widthClass[width]} />}
+    <main id="main" class:list={cn("bg-cosmic flex-1", center && "flex flex-col")}>
+      {width === "full" ? (
+        <slot />
+      ) : (
+        <div
+          class:list={cn(
+            "mx-auto w-full px-4 py-8",
+            widthClass[width],
+            center && "flex flex-1 flex-col items-center justify-center",
+          )}
+        >
+          <slot />
+        </div>
+      )}
+    </main>
+    <footer class="border-border text-muted-foreground border-t">
+      <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 py-6 text-xs sm:flex-row">
+        <p>
+          <span class="text-foreground font-semibold">Teamensioning</span> · office leagues, to spec
+        </p>
+        <p class="font-mono tracking-widest uppercase">
+          Team <span class="text-primary">+</span> Dimensioning
+        </p>
+      </div>
+    </footer>
+  </div>
+</Layout>

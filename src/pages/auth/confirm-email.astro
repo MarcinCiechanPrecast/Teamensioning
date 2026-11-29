@@ -1,38 +1,67 @@
 ---
-import Layout from "@/layouts/Layout.astro";
+import { CircleCheck, MailCheck } from "lucide-react";
+import AppLayout from "@/layouts/AppLayout.astro";
+import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
+// When email confirmation is off, signup already opened a session: "now sign in" would send that user in circles.
+// The session decides first; DEV only picks between the two signed-out texts.
+const signedIn = Boolean(Astro.locals.user);
 const isAutoConfirmed = import.meta.env.DEV;
 
-const content = isAutoConfirmed
+const content = signedIn
   ? {
-      emoji: "✅",
+      icon: CircleCheck,
       heading: "Registration successful",
-      description: "Your account has been created. You can now sign in.",
-      linkText: "Go to sign in",
+      description: "Your account has been created and you are signed in.",
+      linkText: "Open my leagues",
+      href: "/dashboard",
+      success: true,
     }
-  : {
-      emoji: "📧",
-      heading: "Check your email",
-      description: "We've sent a confirmation link to your email address. Click it to activate your account.",
-      linkText: "Back to sign in",
-    };
+  : isAutoConfirmed
+    ? {
+        icon: CircleCheck,
+        heading: "Registration successful",
+        description: "Your account has been created. You can now sign in.",
+        linkText: "Go to sign in",
+        href: "/auth/signin",
+        success: true,
+      }
+    : {
+        icon: MailCheck,
+        heading: "Check your email",
+        description: "We've sent a confirmation link to your email address. Click it to activate your account.",
+        linkText: "Back to sign in",
+        href: "/auth/signin",
+        success: false,
+      };
+const Icon = content.icon;
 ---
 
-<Layout title={content.heading}>
-  <div class="bg-cosmic flex min-h-screen items-center justify-center p-4">
-    <Card className="w-full max-w-sm gap-4 p-8 text-center">
-      <div class="text-5xl">{content.emoji}</div>
-      <h1 class="text-foreground text-2xl font-bold">{content.heading}</h1>
-      <p class="text-muted-foreground">{content.description}</p>
-      <div>
-        <a
-          href="/auth/signin"
-          class="text-primary focus-visible:ring-ring rounded-sm text-sm outline-hidden hover:underline focus-visible:ring-2"
-        >
-          {content.linkText}
-        </a>
-      </div>
-    </Card>
-  </div>
-</Layout>
+<AppLayout title={content.heading} width="sm" center history={false}>
+  <Card className="w-full items-center gap-4 p-8 text-center shadow-lg">
+    <span
+      aria-hidden="true"
+      class:list={cn(
+        "flex size-16 items-center justify-center rounded-full border",
+        content.success
+          ? "border-success/40 bg-success/10 text-success"
+          : "border-primary/40 bg-primary/10 text-primary",
+      )}
+    >
+      <Icon className="size-8" />
+    </span>
+    <h1 class="text-foreground text-2xl font-bold">{content.heading}</h1>
+    <p class="text-muted-foreground">{content.description}</p>
+    <a
+      href={content.href}
+      class:list={cn(
+        buttonVariants({ variant: "outline" }),
+        "focus-visible:ring-ring outline-hidden focus-visible:ring-2",
+      )}
+    >
+      {content.linkText}
+    </a>
+  </Card>
+</AppLayout>

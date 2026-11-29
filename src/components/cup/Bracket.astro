@@ -1,7 +1,21 @@
 ---
+/**
+ * The cup ladder: one column per round from left to right, then a champion card. Columns stretch to
+ * the tallest one and spread their matches with `justify-around`, so a later round's match sits
+ * between the two matches that feed it. Connector stubs are `after:`/`before:` borders on the cards.
+ *
+ * The pairing text "A vs B" stays contiguous in the HTML (smoke greps the raw body for it, E2E filters
+ * list items by it): it is rendered once as screen-reader text, and the styled copy that highlights
+ * the winner is hidden from assistive tech. Scores appear only in the inputs or in "Result a–b".
+ * The Trophy icon renders without a client directive: static SVG, no island.
+ */
+import { Trophy } from "lucide-react";
+
 import ScoreInput from "@/components/ScoreInput.astro";
 import { buttonVariants } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import type { BracketMatchView, BracketSlotView, BracketView } from "@/lib/services/bracket-view";
+import { cn } from "@/lib/utils";
 
 interface Props {
   view: BracketView;
@@ -15,53 +29,118 @@ interface Props {
 
 const { view, mode, action, token } = Astro.props;
 
+const firstRound = view.rounds[0]?.round;
+const lastRound = view.rounds.at(-1)?.round;
+
 const slotName = (slot: BracketSlotView) => slot.player?.name ?? "TBD";
 const byes = (match: BracketMatchView) => [match.a, match.b].filter((slot) => slot.bye && slot.player);
 const hasForm = (match: BracketMatchView) => (mode === "enter" ? match.ready : match.played);
+const showResult = (match: BracketMatchView) => match.score !== null && mode === "enter";
+
+/** Winner in the primary colour, loser muted, an open slot muted. */
+const slotClass = (match: BracketMatchView, side: "a" | "b") => {
+  if (!match[side].player) return "text-muted-foreground";
+  if (match.winner === side) return "text-primary font-semibold";
+  if (match.winner) return "text-muted-foreground";
+  return "text-foreground font-medium";
+};
+
+const matchClass = (round: number) =>
+  cn(
+    "border-border bg-card text-card-foreground relative rounded-xl border p-3 shadow-sm",
+    // Stub to the next round (every round but the last) and from the previous one (every round but the first).
+    round !== lastRound && "after:border-border after:absolute after:top-1/2 after:-right-3 after:w-3 after:border-t",
+    round !== firstRound &&
+      "before:border-border before:absolute before:top-1/2 before:-left-3 before:w-3 before:border-t",
+  );
+
+const headingClass = "text-foreground text-sm font-semibold tracking-wide uppercase";
+const subheadingClass = "text-muted-foreground mt-0.5 text-xs";
 ---
 
-<section class="bg-card text-card-foreground space-y-6 rounded-xl border p-4">
-  {view.rounds.map((round) => (
-    <div>
-      <h2 class="text-muted-foreground mb-2 text-sm">Round {round.round}</h2>
-      <ol aria-label={`Round ${round.round}`} class="space-y-2">
-        {round.matches.map((match) => (
-          <li class="border-border rounded-lg border px-4 py-2">
-            {hasForm(match) ? (
-              <form method="POST" action={action} class="flex flex-wrap items-center gap-2">
-                {mode === "enter" && <input type="hidden" name="token" value={token} />}
-                <input type="hidden" name="matchId" value={match.id} />
-                <span class="min-w-0 basis-full break-words sm:flex-1">
+<section
+  aria-label="Cup bracket"
+  class="snap-x snap-mandatory overflow-x-auto motion-safe:scroll-smooth pb-2 sm:snap-none"
+>
+  <div class="flex w-full min-w-max gap-6">
+    {view.rounds.map((round) => (
+      <div class="flex min-w-64 flex-1 snap-start flex-col">
+        <header class="mb-4">
+          <h3 class:list={headingClass}>{round.label}</h3>
+          <p class:list={subheadingClass}>
+            Round {round.round} · {round.played}/{round.matches.length} played
+          </p>
+        </header>
+        <ol aria-label={`Round ${round.round}`} class="flex flex-1 flex-col justify-around gap-4">
+          {round.matches.map((match) => (
+            <li class:list={matchClass(round.round)}>
+              <p class="text-sm break-words">
+                <span class="sr-only">
                   {slotName(match.a)} vs {slotName(match.b)}
                 </span>
-                <span class="flex shrink-0 items-center gap-2">
-                  <ScoreInput name="scoreA" value={match.score?.a} label={`Score of ${slotName(match.a)}`} />
-                  <span aria-hidden="true" class="text-muted-foreground font-semibold">
-                    :
-                  </span>
-                  <ScoreInput name="scoreB" value={match.score?.b} label={`Score of ${slotName(match.b)}`} />
+                <span aria-hidden="true">
+                  <span class:list={slotClass(match, "a")}>{slotName(match.a)}</span>{" "}
+                  <span class="text-muted-foreground text-xs">vs</span>{" "}
+                  <span class:list={slotClass(match, "b")}>{slotName(match.b)}</span>
                 </span>
-                <button type="submit" class:list={buttonVariants({ size: "lg" })}>
-                  Save
-                </button>
-              </form>
-            ) : (
-              <span class="break-words">
-                {slotName(match.a)} vs {slotName(match.b)}
-              </span>
+              </p>
+              {(showResult(match) || byes(match).length > 0) && (
+                <div class="mt-2 -ml-2 flex flex-wrap items-center gap-y-1">
+                  {showResult(match) && match.score && (
+                    <span class="text-muted-foreground ml-2 text-xs tabular-nums">
+                      Result {match.score.a}–{match.score.b}
+                    </span>
+                  )}
+                  {byes(match).map((slot) => (
+                    <span class="bg-muted text-muted-foreground ml-2 rounded-md px-2 py-0.5 text-xs">
+                      Bye: {slot.player?.name}
+                    </span>
+                  ))}
+                </div>
+              )}
+              {hasForm(match) && (
+                <form method="POST" action={action} class="border-border mt-3 flex flex-col gap-2 border-t pt-3">
+                  {mode === "enter" && <input type="hidden" name="token" value={token} />}
+                  <input type="hidden" name="matchId" value={match.id} />
+                  <span class="flex items-center justify-between gap-1">
+                    <ScoreInput compact name="scoreA" value={match.score?.a} label={`Score of ${slotName(match.a)}`} />
+                    <span aria-hidden="true" class="text-muted-foreground font-semibold">
+                      :
+                    </span>
+                    <ScoreInput compact name="scoreB" value={match.score?.b} label={`Score of ${slotName(match.b)}`} />
+                  </span>
+                  <button type="submit" class:list={cn(buttonVariants(), "w-full")}>
+                    Save
+                  </button>
+                </form>
+              )}
+            </li>
+          ))}
+        </ol>
+      </div>
+    ))}
+    <div class="flex min-w-52 flex-1 snap-start flex-col">
+      <header class="mb-4">
+        <h3 class:list={headingClass}>Champion</h3>
+        <p class:list={subheadingClass}>{view.champion ? "Cup decided" : "Awaiting the final"}</p>
+      </header>
+      <div class="flex flex-1 flex-col justify-around">
+        <Card className={cn("items-center gap-3 px-4 text-center", view.champion && "border-primary")}>
+          <span
+            class:list={cn(
+              "flex size-12 items-center justify-center rounded-full",
+              view.champion ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground",
             )}
-            {match.score && mode === "enter" && (
-              <span class="text-muted-foreground ml-2 text-sm">
-                Result {match.score.a}–{match.score.b}
-              </span>
-            )}
-            {byes(match).map((slot) => (
-              <span class="text-muted-foreground ml-2 text-sm">Bye: {slot.player?.name}</span>
-            ))}
-          </li>
-        ))}
-      </ol>
+          >
+            <Trophy className="size-6" aria-hidden="true" />
+          </span>
+          {view.champion ? (
+            <p class="text-foreground font-semibold break-words">Champion: {view.champion.name}</p>
+          ) : (
+            <p class="text-muted-foreground text-sm">Champion: to be decided</p>
+          )}
+        </Card>
+      </div>
     </div>
-  ))}
-  {view.champion && <p class="text-foreground font-semibold">Champion: {view.champion.name}</p>}
+  </div>
 </section>

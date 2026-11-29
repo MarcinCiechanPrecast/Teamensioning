@@ -1,0 +1,33 @@
+---
+/**
+ * The "League not found" card shown (with a 404 status set by the page) by the organizer league pages
+ * and the share link. The organizer pages pass `backToLeagues`; an anonymous link holder gets no link.
+ */
+import { SearchX } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
+
+interface Props {
+  message: string;
+  backToLeagues?: boolean;
+}
+
+const { message, backToLeagues = false } = Astro.props;
+---
+
+<Card className="w-full max-w-sm items-center gap-4 px-6 text-center">
+  <span class="bg-muted text-muted-foreground flex size-12 items-center justify-center rounded-full">
+    <SearchX className="size-6" aria-hidden="true" />
+  </span>
+  <h1 class="text-foreground text-2xl font-bold">League not found</h1>
+  <p class="text-muted-foreground text-sm">{message}</p>
+  {backToLeagues && (
+    <a
+      href="/dashboard"
+      class:list={cn(buttonVariants(), "focus-visible:ring-ring outline-hidden focus-visible:ring-2")}
+    >
+      Back to My leagues
+    </a>
+  )}
+</Card>

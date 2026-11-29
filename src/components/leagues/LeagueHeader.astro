@@ -1,0 +1,53 @@
+---
+/**
+ * The header block of a league or cup page (organizer and share link): the name as the page's only
+ * `h1`, a format badge, a meta line and, on the right, optional actions passed through the slot.
+ * Each meta item renders once in its own span, so texts such as "<n> matches" stay unique on the page.
+ * Icons are lucide-react rendered statically (no client directive, no island).
+ */
+import { ListOrdered, Trophy } from "lucide-react";
+import type { TournamentFormat } from "@/types";
+
+interface Props {
+  name: string;
+  format: TournamentFormat;
+  meta: string[];
+}
+
+const { name, format, meta } = Astro.props;
+const isCup = format === "cup";
+const hasActions = Astro.slots.has("default");
+---
+
+<header class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+  <div class="flex min-w-0 flex-col gap-2">
+    <span class="border-border bg-secondary text-secondary-foreground inline-flex w-fit items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium">
+      {isCup ? (
+        <Trophy className="size-3.5" aria-hidden="true" />
+      ) : (
+        <ListOrdered className="size-3.5" aria-hidden="true" />
+      )}
+      {isCup ? "Cup" : "League"}
+    </span>
+    <h1 class="text-foreground text-3xl font-bold tracking-tight break-words sm:text-4xl">{name}</h1>
+    {meta.length > 0 && (
+      <p class="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+        {meta.map((item, index) => (
+          <>
+            {index > 0 && (
+              <span aria-hidden="true" class="text-muted-foreground/60">
+                ·
+              </span>
+            )}
+            <span>{item}</span>
+          </>
+        ))}
+      </p>
+    )}
+  </div>
+  {hasActions && (
+    <div class="flex shrink-0 flex-wrap items-center gap-2">
+      <slot />
+    </div>
+  )}
+</header>

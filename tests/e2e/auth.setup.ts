@@ -27,7 +27,7 @@ setup("organizer signs up and signs in through the UI", async ({ page }) => {
   await page.waitForURL((url) => !url.pathname.startsWith("/auth/"));
 
   await page.goto("/dashboard");
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "My leagues" })).toBeVisible();
 
   await page.context().storageState({ path: authFile });
 });
