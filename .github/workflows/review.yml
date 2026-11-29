@@ -64,6 +64,12 @@ jobs:
           # Lockfiles are huge and unreviewable; they would eat the size cap before any real code is seen.
           git diff "origin/$BASE_REF...HEAD" -- . ':(exclude,glob)**/package-lock.json' > "$RUNNER_TEMP/pr.diff"
           if [ -s "$RUNNER_TEMP/pr.diff" ]; then
+            # Say what was left out, otherwise the reviewer reports the committed lockfile as missing.
+            {
+              echo
+              echo "# Not shown above (lockfiles, committed and intentionally excluded from review):"
+              git diff --stat "origin/$BASE_REF...HEAD" -- ':(glob)**/package-lock.json'
+            } >> "$RUNNER_TEMP/pr.diff"
             echo "empty=false" >> "$GITHUB_OUTPUT"
           else
             echo "::notice::The diff is empty; nothing to review."
