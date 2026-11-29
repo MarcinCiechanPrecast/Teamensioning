@@ -38,7 +38,7 @@ const widthClass = {
   <div class="flex min-h-screen flex-col">
     <SiteHeader />
     {history && <PageNav crumbs={crumbs} />}
-    <main id="main" class:list={cn("bg-cosmic min-h-screen flex-1", center && "flex flex-col")}>
+    <main id="main" class:list={cn("bg-cosmic flex-1", center && "flex flex-col")}>
       {width === "full" ? (
         <slot />
       ) : (
