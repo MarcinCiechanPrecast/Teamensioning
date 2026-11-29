@@ -1,21 +1,86 @@
 ---
 import AppLayout from "@/layouts/AppLayout.astro";
-import CreateLeagueForm from "@/components/leagues/CreateLeagueForm";
+import CreateLeagueForm, { type CreateFormInitial } from "@/components/leagues/CreateLeagueForm";
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import type { Crumb } from "@/lib/navigation";
+import { errorFields, logServerEvent } from "@/lib/observability";
+import { recoverEntryOrder } from "@/lib/services/entry-order";
+import { createClient } from "@/lib/supabase";
+import type { TournamentFormat } from "@/types";
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * "New season": the organizer's own tournament (RLS returns nothing for anyone else's) as form values, with the
+ * players in their original entry order so a cup keeps its seeding and groups keep their draw.
+ * An unknown, foreign or malformed id simply opens an empty form.
+ */
+async function loadSeasonSource(id: string | null): Promise<CreateFormInitial | null> {
+  if (!id || !UUID_PATTERN.test(id)) return null;
+  const supabase = createClient(Astro.request.headers, Astro.cookies);
+  if (!supabase) return null;
+
+  const { data: league, error } = await supabase
+    .from("tournaments")
+    .select("id, name, format, points_win, points_draw, points_loss")
+    .eq("id", id)
+    .maybeSingle();
+  if (error || !league) {
+    if (error) logServerEvent("error", "leagues.clone.load", { leagueId: id, ...errorFields(error) });
+    return null;
+  }
+
+  const [playersResult, matchesResult] = await Promise.all([
+    supabase.from("players").select("id, name").eq("tournament_id", league.id),
+    supabase.from("matches").select("position, player_a_id, player_b_id").eq("tournament_id", league.id),
+  ]);
+  if (playersResult.error || matchesResult.error) {
+    logServerEvent("error", "leagues.clone.load", {
+      leagueId: league.id,
+      ...errorFields(playersResult.error ?? matchesResult.error),
+    });
+    return null;
+  }
+
+  const format: TournamentFormat = league.format === "cup" || league.format === "groups" ? league.format : "league";
+  const players = recoverEntryOrder(
+    format,
+    playersResult.data,
+    matchesResult.data.map((match) => ({
+      position: match.position,
+      playerAId: match.player_a_id,
+      playerBId: match.player_b_id,
+    })),
+  );
+
+  return {
+    format,
+    name: league.name,
+    pointsWin: league.points_win,
+    pointsDraw: league.points_draw,
+    pointsLoss: league.points_loss,
+    players: players.map((player) => player.name),
+  };
+}
 
 const error = Astro.url.searchParams.get("error");
-const crumbs: Crumb[] = [{ label: "My leagues", href: "/dashboard" }, { label: "New league" }];
+const source = await loadSeasonSource(Astro.url.searchParams.get("from"));
+const title = source ? "New season" : "Create league";
+const crumbs: Crumb[] = [{ label: "My leagues", href: "/dashboard" }, { label: title }];
 ---
 
-<AppLayout title="Create league" crumbs={crumbs} width="lg">
+<AppLayout title={title} crumbs={crumbs} width="lg">
   <Card>
     <CardHeader>
-      <h1 class="text-foreground text-2xl leading-none font-semibold">Create league</h1>
-      <CardDescription>Pick a format, name it and add the players. The matches are drawn up for you.</CardDescription>
+      <h1 class="text-foreground text-2xl leading-none font-semibold">{title}</h1>
+      <CardDescription>
+        {source
+          ? `Starts from “${source.name}”: same format, settings and players. Change anything, then create it.`
+          : "Pick a format, name it and add the players. The matches are drawn up for you."}
+      </CardDescription>
     </CardHeader>
     <CardContent className="flex flex-col gap-4">
-      <CreateLeagueForm serverError={error} client:load />
+      <CreateLeagueForm serverError={error} initial={source} client:load />
     </CardContent>
   </Card>
 </AppLayout>

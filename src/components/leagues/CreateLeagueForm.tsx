@@ -8,8 +8,20 @@ import { usePlayerList } from "@/components/hooks/usePlayerList";
 import { createTournamentSchema } from "@/lib/validation/league";
 import type { TournamentFormat } from "@/types";
 
+/** Values a new season starts from (a cloned tournament). */
+export interface CreateFormInitial {
+  format: TournamentFormat;
+  name: string;
+  pointsWin: number;
+  pointsDraw: number;
+  pointsLoss: number;
+  /** Player names in entry (seed) order. */
+  players: string[];
+}
+
 interface Props {
   serverError?: string | null;
+  initial?: CreateFormInitial | null;
 }
 
 type FieldName = "name" | "pointsWin" | "pointsDraw" | "pointsLoss";
@@ -32,13 +44,15 @@ function isFieldName(key: PropertyKey | undefined): key is FieldName {
   return key !== undefined && FIELD_NAMES.has(key);
 }
 
-export default function CreateLeagueForm({ serverError }: Props) {
-  const [format, setFormat] = useState<TournamentFormat>("league");
-  const [name, setName] = useState("");
-  const [pointsWin, setPointsWin] = useState("3");
-  const [pointsDraw, setPointsDraw] = useState("1");
-  const [pointsLoss, setPointsLoss] = useState("0");
-  const players = usePlayerList();
+export default function CreateLeagueForm({ serverError, initial = null }: Props) {
+  const [format, setFormat] = useState<TournamentFormat>(initial?.format ?? "league");
+  const [name, setName] = useState(initial?.name ?? "");
+  // A cup stores 0/0/0 points; a league cloned from it still starts from the usual 3/1/0.
+  const clonedPoints = initial && initial.format !== "cup" ? initial : null;
+  const [pointsWin, setPointsWin] = useState(String(clonedPoints?.pointsWin ?? 3));
+  const [pointsDraw, setPointsDraw] = useState(String(clonedPoints?.pointsDraw ?? 1));
+  const [pointsLoss, setPointsLoss] = useState(String(clonedPoints?.pointsLoss ?? 0));
+  const players = usePlayerList(initial?.players);
   const [errors, setErrors] = useState<FormErrors>(NO_ERRORS);
 
   function validate() {
