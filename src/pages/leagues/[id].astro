@@ -26,6 +26,7 @@ interface LoadedLeague {
   fixtures: FixtureDTO[];
   /** Cup only: every match, open slots included. */
   cupMatches: CupMatchDTO[];
+  playerCount: number;
 }
 
 async function loadLeague(id: string | undefined): Promise<LoadedLeague | null> {
@@ -93,7 +94,14 @@ async function loadLeague(id: string | undefined): Promise<LoadedLeague | null> 
     return [{ id: match.id, position: match.position, playerA, playerB, score }];
   });
 
-  return { league, shareToken: tokenRow.share_token, format, fixtures, cupMatches };
+  return {
+    league,
+    shareToken: tokenRow.share_token,
+    format,
+    fixtures,
+    cupMatches,
+    playerCount: playersResult.data.length,
+  };
 }
 
 const result = await loadLeague(Astro.params.id);
@@ -188,6 +196,7 @@ const sectionTitleClass = "text-foreground flex items-center gap-2 text-lg leadi
             <OrganizerFixtureList
               leagueId={result.league.id}
               fixtures={result.fixtures}
+              playerCount={result.playerCount}
               errorMessage={errorMessage}
               notice={notice}
             />

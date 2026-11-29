@@ -1,17 +1,23 @@
 ---
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import ScoreInput from "@/components/ScoreInput.astro";
+import MatchdayHeading from "@/components/leagues/MatchdayHeading.astro";
 import { buttonVariants } from "@/components/ui/button";
+import { currentMatchday, groupIntoMatchdays } from "@/lib/services/matchdays";
 import type { FixtureDTO } from "@/types";
 
 interface Props {
   leagueId: string;
   fixtures: FixtureDTO[];
-  errorMessage: string | null;
-  notice: string | null;
+  /** Players in the league (or group): sets how many fixtures make a matchday. */
+  playerCount: number;
+  errorMessage?: string | null;
+  notice?: string | null;
 }
 
-const { leagueId, fixtures, errorMessage, notice } = Astro.props;
+const { leagueId, fixtures, playerCount, errorMessage = null, notice = null } = Astro.props;
+const matchdays = groupIntoMatchdays(fixtures, playerCount);
+const current = currentMatchday(matchdays);
 
 const playedTagClass = "bg-muted text-muted-foreground shrink-0 rounded-md px-2 py-0.5 text-xs font-medium";
 ---
@@ -26,34 +32,41 @@ const playedTagClass = "bg-muted text-muted-foreground shrink-0 rounded-md px-2 
     <AlertDescription>{notice}</AlertDescription>
   </Alert>
 )}
-<ol class="flex flex-col gap-2">
-  {fixtures.map((fixture) => (
-    <li class="border-border bg-card text-card-foreground rounded-lg border px-4 py-2">
-      {fixture.score ? (
-        <form method="POST" action={`/api/leagues/${leagueId}/scores`} class="flex flex-wrap items-center gap-2">
-          <input type="hidden" name="matchId" value={fixture.id} />
-          <span class="flex min-w-0 basis-full items-center gap-2 sm:flex-1">
-            <span class="min-w-0 break-words">
-              {fixture.position}. {fixture.playerA.name} vs {fixture.playerB.name}
-            </span>
-            <span class:list={playedTagClass}>Played</span>
-          </span>
-          <span class="flex shrink-0 items-center gap-2">
-            <ScoreInput name="scoreA" value={fixture.score.a} label={`Score of ${fixture.playerA.name}`} />
-            <span aria-hidden="true" class="text-muted-foreground font-semibold">
-              :
-            </span>
-            <ScoreInput name="scoreB" value={fixture.score.b} label={`Score of ${fixture.playerB.name}`} />
-          </span>
-          <button type="submit" class:list={buttonVariants({ variant: "outline", size: "lg" })}>
-            Save
-          </button>
-        </form>
-      ) : (
-        <span class="flex min-h-10 items-center break-words">
-          {fixture.position}. {fixture.playerA.name} vs {fixture.playerB.name}
-        </span>
-      )}
-    </li>
+<div class="flex flex-col gap-4">
+  {matchdays.map((matchday) => (
+    <section class="flex flex-col gap-2">
+      {matchday.number !== null && <MatchdayHeading number={matchday.number} current={matchday.number === current} />}
+      <ol class="flex flex-col gap-2">
+        {matchday.fixtures.map((fixture) => (
+          <li class="border-border bg-card text-card-foreground rounded-lg border px-4 py-2">
+            {fixture.score ? (
+              <form method="POST" action={`/api/leagues/${leagueId}/scores`} class="flex flex-wrap items-center gap-2">
+                <input type="hidden" name="matchId" value={fixture.id} />
+                <span class="flex min-w-0 basis-full items-center gap-2 sm:flex-1">
+                  <span class="min-w-0 break-words">
+                    {fixture.position}. {fixture.playerA.name} vs {fixture.playerB.name}
+                  </span>
+                  <span class:list={playedTagClass}>Played</span>
+                </span>
+                <span class="flex shrink-0 items-center gap-2">
+                  <ScoreInput name="scoreA" value={fixture.score.a} label={`Score of ${fixture.playerA.name}`} />
+                  <span aria-hidden="true" class="text-muted-foreground font-semibold">
+                    :
+                  </span>
+                  <ScoreInput name="scoreB" value={fixture.score.b} label={`Score of ${fixture.playerB.name}`} />
+                </span>
+                <button type="submit" class:list={buttonVariants({ variant: "outline", size: "lg" })}>
+                  Save
+                </button>
+              </form>
+            ) : (
+              <span class="flex min-h-10 items-center break-words">
+                {fixture.position}. {fixture.playerA.name} vs {fixture.playerB.name}
+              </span>
+            )}
+          </li>
+        ))}
+      </ol>
+    </section>
   ))}
-</ol>
+</div>
