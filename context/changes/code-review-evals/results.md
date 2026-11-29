@@ -28,3 +28,7 @@ Keep **`nvidia/nemotron-3.5-super-vl:free`** as the CI default: highest pass rat
 control, about 15 s per review. One run per model is a baseline, not a ranking; re-run before relying on it.
 The free tier allows about 50 requests per day per key and evals and PR reviews share that pool, so a full eval run
 leaves little room for PR reviews the same day. Paid credits (or a second key for evals) remove that coupling.
+
+## Decision
+
+nemotron-3.5-super-vl:free is the CI default (the review workflow already uses it). Chosen by the owner delegating the call on 2026-11-29; revisit when paid credits allow a wider matrix. Gate check: promptfoo exits with code 100 when an assertion fails and `evals/run.mjs` passes that code through.

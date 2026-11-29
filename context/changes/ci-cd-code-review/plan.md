@@ -306,7 +306,7 @@ None: no data, schema or deployed-app changes. The workflow is additive and opti
 
 #### Manual
 
-- [ ] 2.3 Read `action.yml`: no untrusted input is interpolated into a `run:` body, the API key is only in `env:`
+- [x] 2.3 Read `action.yml`: no untrusted input is interpolated into a `run:` body, the API key is only in `env:`
 
 ### Phase 3: Workflow review.yml
 
@@ -318,17 +318,17 @@ None: no data, schema or deployed-app changes. The workflow is additive and opti
 
 #### Manual
 
-- [ ] 3.4 Read `review.yml`: permissions are only `contents: read` + `pull-requests: write`, no `${{ github.event.pull_request.* }}` text inside `run:`, draft/fork/no-secret paths skip without failing the PR
+- [x] 3.4 Read `review.yml`: permissions are only `contents: read` + `pull-requests: write`, no `${{ github.event.pull_request.* }}` text inside `run:`, draft/fork/no-secret paths skip without failing the PR
 
 ### Phase 4: Verification on a real PR
 
 #### Automated
 
-- [ ] 4.1 Root gates unaffected: `npm run lint && npm test && npx astro check`
+- [x] 4.1 Root gates unaffected: `npm run lint && npm test && npx astro check` (CI job `ci` on PR #46: green)
 
 #### Manual
 
-- [ ] 4.2 Secret added and the three labels exist
-- [ ] 4.3 Opening the PR from `feat/code-reviewer-agent` starts `AI Code Review`; one comment appears and exactly one of `ai-cr:passed` / `ai-cr:failed` is set; the job is red on `fail`
-- [ ] 4.4 Adding `ai-cr:review` re-runs the review, updates the same comment in place and removes the label
-- [ ] 4.5 Screenshots (pipeline view with the job, job logs, LLM comment) saved under `context/changes/ci-cd-code-review/screens/`
+- [x] 4.2 Secret added and the three labels exist
+- [x] 4.3 Opening the PR from `feat/code-reviewer-agent` starts `AI Code Review`; one comment appears and exactly one of `ai-cr:passed` / `ai-cr:failed` is set; the job is red on `fail`
+- [x] 4.4 Adding `ai-cr:review` re-runs the review, updates the same comment in place and removes the label
+- [x] 4.5 Screenshots (pipeline view with the job, job logs, LLM comment) saved under `context/changes/ci-cd-code-review/screens/`

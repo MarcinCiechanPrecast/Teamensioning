@@ -262,7 +262,7 @@ None. Additive, package-local, no CI change.
 
 #### Manual
 
-- [ ] 1.2 You read the DoD and the thresholds (5 per criterion, 7 for security) match your expectations
+- [x] 1.2 You read the DoD and the thresholds (5 per criterion, 7 for security) match your expectations
 
 ### Phase 2: promptfoo wiring with one fixture
 
@@ -274,7 +274,7 @@ None. Additive, package-local, no CI change.
 
 #### Manual
 
-- [ ] 2.4 The matrix shows three columns (one per model) with a pass/fail, token usage and a judge verdict for the first fixture
+- [x] 2.4 The matrix shows three columns (one per model) with a pass/fail, token usage and a judge verdict for the first fixture
 
 ### Phase 3: Fixtures and assertions
 
@@ -296,5 +296,5 @@ None. Additive, package-local, no CI change.
 
 #### Manual
 
-- [ ] 4.2 You read the matrix and agree with the model recommendation
-- [ ] 4.3 The suite fails (non-zero exit) when a flawed fixture is rated `pass`, so it works as a regression gate
+- [x] 4.2 You read the matrix and agree with the model recommendation
+- [x] 4.3 The suite fails (non-zero exit) when a flawed fixture is rated `pass`, so it works as a regression gate
