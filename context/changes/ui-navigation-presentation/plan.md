@@ -336,7 +336,7 @@ Found during the manual browser pass and the implementation review; recorded her
 
 #### Manual
 
-- [ ] 1.4 Landing page shows the top menu; mobile menu opens and closes
+- [x] 1.4 Landing page shows the top menu; mobile menu opens and closes — 15fea6c
 
 ### Phase 2: "My leagues" and auth pages redesign
 
@@ -347,7 +347,7 @@ Found during the manual browser pass and the implementation review; recorded her
 
 #### Manual
 
-- [ ] 2.3 My leagues (list, empty, error) and sign-in/sign-up look finished (screenshots saved)
+- [x] 2.3 My leagues (list, empty, error) and sign-in/sign-up look finished (screenshots saved) — 15fea6c
 
 ### Phase 3: Cup ladder
 
@@ -358,7 +358,7 @@ Found during the manual browser pass and the implementation review; recorded her
 
 #### Manual
 
-- [ ] 3.3 A 5-player cup shows the ladder with champion card, scrolls on mobile (screenshots saved)
+- [x] 3.3 A 5-player cup shows the ladder with champion card, scrolls on mobile (screenshots saved) — 15fea6c
 
 ### Phase 4: League and share pages on the shell
 
@@ -369,7 +369,7 @@ Found during the manual browser pass and the implementation review; recorded her
 
 #### Manual
 
-- [ ] 4.3 League, cup, new, edit, delete and share pages show breadcrumbs and working back/forward (screenshots saved)
+- [x] 4.3 League, cup, new, edit, delete and share pages show breadcrumbs and working back/forward (screenshots saved) — 15fea6c
 
 ### Phase 5: Docs and full verification
 
@@ -381,5 +381,5 @@ Found during the manual browser pass and the implementation review; recorded her
 
 #### Manual
 
-- [ ] 5.4 Screenshots of every page saved under `screens/`
-- [ ] 5.5 `npm run smoke` passes against the production preview
+- [x] 5.4 Screenshots of every page saved under `screens/` — 15fea6c
+- [x] 5.5 `npm run smoke` passes against the production preview — 15fea6c
