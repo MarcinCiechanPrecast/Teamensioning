@@ -6,6 +6,8 @@
 - **Share the blueprint** — one link lets players see who they play next and enter their own scores, no account needed.
 - **Read the measurements** — standings recalculate as scores land and always match the entered results; a cup bracket never stores a draw and never rewrites a played match.
 
+**Live:** https://teamensioning.marcin-ciechan.workers.dev
+
 ## Tech Stack
 
 - [Astro](https://astro.build/) v7 - Modern web framework with server-first rendering

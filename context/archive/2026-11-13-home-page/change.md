@@ -1,10 +1,10 @@
 ---
 change_id: home-page
 title: Branded Teamensioning home page and removal of Astro starter leftovers
-status: impl_reviewed
+status: archived
 created: 2026-11-13
-updated: 2026-11-13
-archived_at: null
+updated: 2026-12-04
+archived_at: 2026-12-04T09:22:38Z
 ---
 
 ## Notes

@@ -1,10 +1,10 @@
 ---
 change_id: tournament-features
 title: Matchdays, player profiles, new season, share-link reset and the group stage → knockout format
-status: implemented
+status: archived
 created: 2026-11-29
-updated: 2026-11-29
-archived_at: null
+updated: 2026-12-04
+archived_at: 2026-12-04T09:22:38Z
 ---
 
 ## Notes

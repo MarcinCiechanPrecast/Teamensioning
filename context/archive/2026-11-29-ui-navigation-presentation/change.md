@@ -1,10 +1,10 @@
 ---
 change_id: ui-navigation-presentation
 title: App-wide top menu, back/forward navigation, cup ladder and refreshed dashboard/auth views
-status: implemented
+status: archived
 created: 2026-11-29
-updated: 2026-11-29
-archived_at: null
+updated: 2026-12-04
+archived_at: 2026-12-04T09:22:38Z
 ---
 
 ## Notes
