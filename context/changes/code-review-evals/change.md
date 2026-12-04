@@ -1,9 +1,9 @@
 ---
 change_id: code-review-evals
 title: Definition of Done and promptfoo evals for the review agent
-status: planned
+status: implemented
 created: 2026-11-21
-updated: 2026-11-21
+updated: 2026-12-04
 archived_at: null
 ---
 
