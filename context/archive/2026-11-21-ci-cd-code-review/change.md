@@ -1,10 +1,10 @@
 ---
 change_id: ci-cd-code-review
 title: AI code review workflow for pull requests
-status: implemented
+status: archived
 created: 2026-11-21
 updated: 2026-12-04
-archived_at: null
+archived_at: 2026-12-04T09:22:38Z
 ---
 
 ## Notes
