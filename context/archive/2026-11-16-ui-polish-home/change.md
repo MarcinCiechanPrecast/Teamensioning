@@ -1,10 +1,10 @@
 ---
 change_id: ui-polish-home
 title: Simpler animated start page and token-styled score steppers
-status: implemented
+status: archived
 created: 2026-11-16
-updated: 2026-11-16
-archived_at: null
+updated: 2026-12-04
+archived_at: 2026-12-04T09:22:38Z
 ---
 
 ## Notes
