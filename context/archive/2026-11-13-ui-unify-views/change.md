@@ -1,10 +1,10 @@
 ---
 change_id: ui-unify-views
 title: Apply the Dashboard UI style to every remaining view
-status: implemented
+status: archived
 created: 2026-11-13
-updated: 2026-11-13
-archived_at: null
+updated: 2026-12-04
+archived_at: 2026-12-04T09:22:38Z
 ---
 
 ## Notes
