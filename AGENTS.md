@@ -63,7 +63,7 @@ Full server-side rendering (`output: "server"` in astro.config.mjs). All pages a
 - **Messages**: errors are `<Alert variant="destructive">` (`role="alert"`). Confirmations are `<Alert variant="success" role="status">` on the `--success` token. Render at most one alert and one status per page state: E2E looks them up page-wide.
 - **Spacing around React islands**: use `flex flex-col gap-*`, not `space-y-*`. `<astro-island>` is `display: contents`, so the margins `space-y` adds never apply to it.
 - **Guard**: `npm run check:ui` scans every `.astro`/`.tsx` view under `src/pages`, `src/components` and `src/layouts`. It skips shadcn primitives in `src/components/ui/` and `*.test.tsx`. It runs in CI (`ci` job) and in lint-staged on staged views. Proof: `scripts/check-ui-literals.test.ts`.
-- **Visual gate**: the kitchen sink `src/pages/dev/dashboard-states.astro` (dev only, 404 otherwise) shows the dashboard in every applicable state. For other views, a UI change saves screenshots of each touched page under its change folder's `screens/` (example: `context/changes/ui-unify-views/screens/`).
+- **Visual gate**: the kitchen sink `src/pages/dev/dashboard-states.astro` (dev only, 404 otherwise) shows the dashboard in every applicable state. For other views, a UI change saves screenshots of each touched page under its change folder's `screens/` (example: `context/archive/2026-11-13-ui-unify-views/screens/`).
 
 ### Environment
 
